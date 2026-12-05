@@ -6,7 +6,7 @@
  * { success, message, data, errors } responses.
  */
 
-export type BackendRole = 'patient' | 'doctor' | 'pharmacist';
+export type BackendRole = 'patient' | 'doctor' | 'pharmacist' | 'admin';
 
 export interface AuthUser {
   id: number;
@@ -134,6 +134,13 @@ export async function logoutApi() {
   }
 }
 
+export async function changePasswordApi(current_password: string, new_password: string) {
+  return apiFetch<null>('/auth/password', {
+    method: 'PUT',
+    body: JSON.stringify({ current_password, new_password }),
+  });
+}
+
 // ---- Profiles ----
 
 function profileEndpoint(role: BackendRole) {
@@ -216,6 +223,7 @@ export interface Appointment {
     date_of_birth: string | null;
     gender: string | null;
     blood_group: string | null;
+    allergies?: string | null;
   };
 }
 
@@ -300,6 +308,8 @@ export interface MedicineListing {
   dosage_form: string;
   strength: string;
   requires_prescription: boolean;
+  batch_number?: string | null;
+  expiry_date?: string | null;
   stock_quantity: number;
   unit_price: number;
   is_available: boolean;
@@ -321,6 +331,13 @@ export async function addPharmacyInventoryApi(body: Record<string, unknown>) {
   return apiFetch<MedicineListing>('/pharmacy/inventory', {
     method: 'POST',
     body: JSON.stringify(body),
+  });
+}
+
+export async function bulkAddPharmacyInventoryApi(items: Record<string, unknown>[]) {
+  return apiFetch<{ count: number; inventory_ids: number[] }>('/pharmacy/inventory/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
   });
 }
 
@@ -401,4 +418,158 @@ export async function updateOrderStatusApi(orderId: number, status: string) {
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });
+}
+
+// ---- Real Doctor <-> Patient Consent ----
+
+export interface ConsentRequest {
+  id: number;
+  doctor_id: number;
+  patient_id: number;
+  appointment_id: number | null;
+  reason: string;
+  status: 'pending' | 'approved' | 'denied';
+  expires_at: string | null;
+  created_at: string;
+  doctor_name: string;
+  doctor_specialization: string;
+  patient_name: string;
+}
+
+export async function createConsentRequestApi(body: {
+  patient_id: number;
+  appointment_id?: number | null;
+  reason: string;
+}) {
+  return apiFetch<ConsentRequest>('/consent/requests', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function listConsentRequestsApi() {
+  return apiFetch<ConsentRequest[]>('/consent/requests');
+}
+
+export async function respondConsentRequestApi(requestId: number, status: 'approved' | 'denied') {
+  return apiFetch<ConsentRequest>(`/consent/requests/${requestId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function getPatientHistoryApi(patientId: number) {
+  return apiFetch<{ expires_at: string; prescriptions: Prescription[] }>(
+    `/consent/patients/${patientId}/history`
+  );
+}
+
+// ---- Admin (authenticated via isolated admin_accounts table) ----
+
+export interface AdminOverview {
+  total_users: number;
+  patients: number;
+  doctors: number;
+  pharmacies: number;
+  active_users: number;
+  inactive_users: number;
+  total_appointments: number;
+  total_orders: number;
+}
+
+export interface AdminUserRow {
+  id: number;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  role: 'patient' | 'doctor' | 'pharmacist';
+  is_active: boolean;
+  created_at: string;
+  specialization: string | null;
+  qualification: string | null;
+  pharmacy_name: string | null;
+  license_number: string | null;
+}
+
+export async function getAdminOverviewApi() {
+  return apiFetch<AdminOverview>('/admin/overview');
+}
+
+export async function listAdminUsersApi(params?: { role?: string; search?: string }) {
+  const qs = new URLSearchParams();
+  if (params?.role) qs.set('role', params.role);
+  if (params?.search) qs.set('search', params.search);
+  const query = qs.toString() ? `?${qs.toString()}` : '';
+  return apiFetch<AdminUserRow[]>(`/admin/users${query}`);
+}
+
+export async function updateAdminUserStatusApi(userId: number, isActive: boolean) {
+  return apiFetch<AdminUserRow>(`/admin/users/${userId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ is_active: isActive }),
+  });
+}
+
+// ---- Persistent Patient Alarms & Family Circle ----
+
+export interface MedicationAlarm {
+  id: number;
+  medicine_name: string;
+  dosage_note: string;
+  alarm_time: string;
+  period: 'AM' | 'PM';
+  is_taken: boolean;
+}
+
+export interface FamilyMember {
+  id: number;
+  member_name: string;
+  relationship: string;
+  blood_group: string | null;
+}
+
+export async function listAlarmsApi() {
+  return apiFetch<MedicationAlarm[]>('/patient/alarms');
+}
+
+export async function createAlarmApi(body: {
+  medicine_name: string;
+  dosage_note?: string;
+  alarm_time?: string;
+  period?: 'AM' | 'PM';
+}) {
+  return apiFetch<MedicationAlarm>('/patient/alarms', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function toggleAlarmApi(alarmId: number, is_taken: boolean) {
+  return apiFetch<MedicationAlarm>(`/patient/alarms/${alarmId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ is_taken }),
+  });
+}
+
+export async function deleteAlarmApi(alarmId: number) {
+  return apiFetch<null>(`/patient/alarms/${alarmId}`, { method: 'DELETE' });
+}
+
+export async function listFamilyApi() {
+  return apiFetch<FamilyMember[]>('/patient/family');
+}
+
+export async function addFamilyMemberApi(body: {
+  member_name: string;
+  relationship?: string;
+  blood_group?: string | null;
+}) {
+  return apiFetch<FamilyMember>('/patient/family', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteFamilyMemberApi(memberId: number) {
+  return apiFetch<null>(`/patient/family/${memberId}`, { method: 'DELETE' });
 }

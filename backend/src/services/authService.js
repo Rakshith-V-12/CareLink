@@ -120,8 +120,36 @@ async function loginUser({ email, password }) {
   );
 
   if (rows.length === 0) {
-    await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
-    throw new ApiError(401, 'Invalid email or password');
+    // Check isolated admin_accounts table (strictly limited to the 2 seeded admins)
+    const [adminRows] = await pool.execute(
+      'SELECT id, full_name, email, password_hash, is_active FROM admin_accounts WHERE email = ? LIMIT 1',
+      [cleanEmail]
+    );
+    if (adminRows.length === 0) {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
+      throw new ApiError(401, 'Invalid email or password');
+    }
+    const admin = adminRows[0];
+    const adminPassOk = await bcrypt.compare(password, admin.password_hash);
+    if (!adminPassOk) {
+      throw new ApiError(401, 'Invalid email or password');
+    }
+    if (!admin.is_active) {
+      throw new ApiError(403, 'Account is deactivated');
+    }
+    const token = generateToken({ id: admin.id, role: 'admin' });
+    return {
+      token,
+      user: {
+        id: admin.id,
+        full_name: admin.full_name,
+        email: admin.email,
+        phone: null,
+        role: 'admin',
+        is_active: true,
+        profile_id: null,
+      },
+    };
   }
 
   const user = rows[0];
@@ -155,4 +183,20 @@ async function loginUser({ email, password }) {
   };
 }
 
-module.exports = { registerUser, loginUser };
+async function changePassword(user, { current_password, new_password }) {
+  const table = user.role === 'admin' ? 'admin_accounts' : 'users';
+  const [rows] = await pool.execute(`SELECT id, password_hash FROM ${table} WHERE id = ? LIMIT 1`, [user.id]);
+  if (rows.length === 0) {
+    throw new ApiError(404, 'Account not found');
+  }
+
+  const matches = await bcrypt.compare(current_password, rows[0].password_hash);
+  if (!matches) {
+    throw new ApiError(401, 'Current password is incorrect');
+  }
+
+  const newHash = await bcrypt.hash(new_password, BCRYPT_ROUNDS);
+  await pool.execute(`UPDATE ${table} SET password_hash = ? WHERE id = ?`, [newHash, user.id]);
+}
+
+module.exports = { registerUser, loginUser, changePassword };

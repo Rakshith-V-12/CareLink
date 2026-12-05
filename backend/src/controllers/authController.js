@@ -36,4 +36,13 @@ const logout = asyncHandler(async (_req, res) => {
   });
 });
 
-module.exports = { register, login, getMe, logout };
+const changePassword = asyncHandler(async (req, res) => {
+  await authService.changePassword(req.user, req.body);
+  return res.status(200).json({
+    success: true,
+    message: 'Password updated successfully',
+    data: null,
+  });
+});
+
+module.exports = { register, login, getMe, logout, changePassword };

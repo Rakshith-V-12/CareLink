@@ -54,10 +54,20 @@ const deleteInventoryItem = asyncHandler(async (req, res) => {
   });
 });
 
+const bulkAddInventoryItems = asyncHandler(async (req, res) => {
+  const result = await inventoryService.bulkAddInventoryItems(req.user.profile_id, req.body.items);
+  return res.status(201).json({
+    success: true,
+    message: `${result.count} medicine(s) saved to pharmacy inventory`,
+    data: result,
+  });
+});
+
 module.exports = {
   browseMedicines,
   listPharmacyInventory,
   addInventoryItem,
+  bulkAddInventoryItems,
   updateInventoryItem,
   deleteInventoryItem,
 };

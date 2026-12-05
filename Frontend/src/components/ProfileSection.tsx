@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { AuthUser, getProfileApi, updateProfileApi } from '../api/client';
+import { AuthUser, changePasswordApi, getProfileApi, updateProfileApi } from '../api/client';
+import { useI18n } from '../i18n';
 import { ErrorAlert } from './UI';
 
 export function ProfileSection({
@@ -9,6 +10,7 @@ export function ProfileSection({
   user: AuthUser;
   onUserNameUpdated: (fullName: string) => void;
 }) {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -17,6 +19,13 @@ export function ProfileSection({
   const [fullName, setFullName] = useState(user.full_name);
   const [phone, setPhone] = useState(user.phone || '');
   const [roleFields, setRoleFields] = useState<Record<string, string>>({});
+
+  // Change password form state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState<unknown>(null);
+  const [pwSuccess, setPwSuccess] = useState('');
 
   useEffect(() => {
     let mounted = true;
@@ -70,6 +79,7 @@ export function ProfileSection({
         payload.blood_group = roleFields.blood_group || null;
         payload.address = roleFields.address || null;
         payload.emergency_contact = roleFields.emergency_contact || null;
+        payload.allergies = roleFields.allergies || null;
       } else {
         payload.pharmacy_name = roleFields.pharmacy_name;
         payload.license_number = roleFields.license_number || null;
@@ -87,12 +97,29 @@ export function ProfileSection({
     }
   }
 
+  async function handleChangePassword(e: FormEvent) {
+    e.preventDefault();
+    setPwSaving(true);
+    setPwError(null);
+    setPwSuccess('');
+    try {
+      await changePasswordApi(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setPwSuccess('Password updated securely in MySQL.');
+    } catch (err) {
+      setPwError(err);
+    } finally {
+      setPwSaving(false);
+    }
+  }
+
   return (
     <>
       <section className="welcome">
         <div>
-          <p className="eyebrow">Account settings</p>
-          <h1>My profile</h1>
+          <p className="eyebrow">{t('Account settings')}</p>
+          <h1>{t('My profile')}</h1>
           <p>Update your personal and role-specific CareLink details. Email and role are protected.</p>
         </div>
       </section>
@@ -152,7 +179,11 @@ export function ProfileSection({
                     <span>Emergency contact</span>
                     <input value={roleFields.emergency_contact || ''} onChange={(e) => setField('emergency_contact', e.target.value)} />
                   </label>
-                  <label className="field full-span">
+                  <label className="field">
+                    <span>Known allergies (shown on Emergency Card &amp; Doctor view)</span>
+                    <input value={roleFields.allergies || ''} onChange={(e) => setField('allergies', e.target.value)} placeholder="e.g. Penicillin, Peanuts" />
+                  </label>
+                  <label className="field">
                     <span>Address</span>
                     <input value={roleFields.address || ''} onChange={(e) => setField('address', e.target.value)} />
                   </label>
@@ -204,11 +235,46 @@ export function ProfileSection({
 
             <div className="button-row" style={{ marginTop: 8 }}>
               <button className="btn primary" disabled={saving}>
-                {saving ? 'Saving…' : 'Save profile changes'}
+                {saving ? 'Saving…' : t('Save profile changes')}
               </button>
             </div>
           </form>
         )}
+      </section>
+
+      <section className="card" style={{ marginTop: 20 }}>
+        <p className="eyebrow">Security</p>
+        <h2>Change password</h2>
+        <p className="muted">Verify your current password to set a new bcrypt-hashed password.</p>
+        <ErrorAlert error={pwError} />
+        {pwSuccess && <div className="alert success">{pwSuccess}</div>}
+        <form onSubmit={handleChangePassword}>
+          <div className="form-grid" style={{ marginTop: 12 }}>
+            <label className="field">
+              <span>Current password *</span>
+              <input
+                required
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter current password"
+              />
+            </label>
+            <label className="field">
+              <span>New password * (8+ chars, letters &amp; numbers)</span>
+              <input
+                required
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Enter new strong password"
+              />
+            </label>
+          </div>
+          <button className="btn secondary" disabled={pwSaving}>
+            {pwSaving ? 'Updating…' : 'Update password'}
+          </button>
+        </form>
       </section>
     </>
   );

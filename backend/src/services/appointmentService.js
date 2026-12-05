@@ -24,7 +24,8 @@ const BASE_APPOINTMENT_SELECT = `
          pu.phone AS patient_phone,
          pp.date_of_birth AS patient_date_of_birth,
          pp.gender AS patient_gender,
-         pp.blood_group AS patient_blood_group
+         pp.blood_group AS patient_blood_group,
+         pp.allergies AS patient_allergies
     FROM appointments AS a
     JOIN doctor_profiles  AS dp ON dp.id = a.doctor_id
     JOIN users            AS du ON du.id = dp.user_id
@@ -59,6 +60,7 @@ function formatAppointmentRow(row, viewerRole) {
       date_of_birth: row.patient_date_of_birth,
       gender: row.patient_gender,
       blood_group: row.patient_blood_group,
+      allergies: row.patient_allergies || null,
     };
   }
 

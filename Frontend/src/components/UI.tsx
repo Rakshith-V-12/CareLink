@@ -12,6 +12,7 @@ const icons: Record<string, ReactNode> = {
   heart: <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></>,
   activity: <><path d="M3 12h4l2-7 4 14 2-7h6" /></>,
   emergency: <><path d="M12 8v5M12 17h.01" /><path d="M10.3 3.6 2.4 17.3A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.7L13.7 3.6a2 2 0 0 0-3.4 0Z" /></>,
+  bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
   search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.4-4.4" /></>,
   chevron: <path d="m9 18 6-6-6-6" />,
   lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
@@ -22,6 +23,8 @@ const icons: Record<string, ReactNode> = {
   menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
   logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /></>,
   check: <path d="m5 12 4 4L19 6" />,
+  chart: <><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></>,
+  message: <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />,
 };
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {

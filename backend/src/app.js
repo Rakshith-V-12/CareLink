@@ -17,6 +17,9 @@ const appointmentRoutes = require('./routes/appointmentRoutes');
 const prescriptionRoutes = require('./routes/prescriptionRoutes');
 const inventoryRoutes = require('./routes/inventoryRoutes');
 const orderRoutes = require('./routes/orderRoutes');
+const consentRoutes = require('./routes/consentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const patientExtrasRoutes = require('./routes/patientExtrasRoutes');
 
 const app = express();
 
@@ -62,6 +65,9 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
 app.use('/api', inventoryRoutes);
 app.use('/api', orderRoutes);
+app.use('/api/consent', consentRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/patient', patientExtrasRoutes);
 
 // 404 & centralized error handler
 app.use(notFoundHandler);

@@ -39,6 +39,8 @@ async function browseAvailableMedicines({ search, category, pharmacy_id } = {}) 
             m.dosage_form,
             m.strength,
             m.requires_prescription,
+            pi.batch_number,
+            pi.expiry_date,
             pi.stock_quantity,
             pi.unit_price,
             pi.is_available
@@ -70,6 +72,8 @@ async function listPharmacyInventory(pharmacyProfileId) {
             m.dosage_form,
             m.strength,
             m.requires_prescription,
+            pi.batch_number,
+            pi.expiry_date,
             pi.stock_quantity,
             pi.unit_price,
             pi.is_available,
@@ -131,11 +135,13 @@ async function addInventoryItem(pharmacyProfileId, payload) {
       }
 
       const [invResult] = await conn.execute(
-        `INSERT INTO pharmacy_inventory (pharmacy_id, medicine_id, stock_quantity, unit_price, is_available)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO pharmacy_inventory (pharmacy_id, medicine_id, batch_number, expiry_date, stock_quantity, unit_price, is_available)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
           pharmacyProfileId,
           medicineId,
+          payload.batch_number ? payload.batch_number.trim() : null,
+          payload.expiry_date || null,
           payload.stock_quantity,
           Number(payload.unit_price).toFixed(2),
           payload.is_available === undefined ? true : Boolean(payload.is_available),
@@ -208,6 +214,14 @@ async function updateInventoryItem(pharmacyProfileId, inventoryId, payload) {
     updates.push('is_available = ?');
     values.push(Boolean(payload.is_available));
   }
+  if (payload.batch_number !== undefined) {
+    updates.push('batch_number = ?');
+    values.push(payload.batch_number ? String(payload.batch_number).trim() : null);
+  }
+  if (payload.expiry_date !== undefined) {
+    updates.push('expiry_date = ?');
+    values.push(payload.expiry_date || null);
+  }
 
   values.push(inventoryId);
   await pool.execute(`UPDATE pharmacy_inventory SET ${updates.join(', ')} WHERE id = ?`, values);
@@ -222,6 +236,8 @@ async function updateInventoryItem(pharmacyProfileId, inventoryId, payload) {
             m.dosage_form,
             m.strength,
             m.requires_prescription,
+            pi.batch_number,
+            pi.expiry_date,
             pi.stock_quantity,
             pi.unit_price,
             pi.is_available,
@@ -275,10 +291,88 @@ async function deleteInventoryItem(pharmacyProfileId, inventoryId) {
   });
 }
 
+async function bulkAddInventoryItems(pharmacyProfileId, items) {
+  const insertedIds = await withTransaction(async (conn) => {
+    const ids = [];
+    for (const payload of items) {
+      const cleanName = payload.name.trim();
+      const dosageForm = payload.dosage_form ? payload.dosage_form.trim() : 'tablet';
+      const strength = payload.strength ? payload.strength.trim() : '';
+
+      let medicineId;
+      const [existingMed] = await conn.execute(
+        'SELECT id FROM medicines WHERE name = ? AND dosage_form = ? AND strength = ? LIMIT 1',
+        [cleanName, dosageForm, strength]
+      );
+      if (existingMed.length > 0) {
+        medicineId = existingMed[0].id;
+      } else {
+        const [medResult] = await conn.execute(
+          `INSERT INTO medicines
+             (name, generic_name, category, manufacturer, dosage_form, strength, requires_prescription)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            cleanName,
+            payload.generic_name ? payload.generic_name.trim() : null,
+            payload.category ? payload.category.trim() : null,
+            payload.manufacturer ? payload.manufacturer.trim() : null,
+            dosageForm,
+            strength,
+            Boolean(payload.requires_prescription),
+          ]
+        );
+        medicineId = medResult.insertId;
+      }
+
+      const [existingInv] = await conn.execute(
+        'SELECT id FROM pharmacy_inventory WHERE pharmacy_id = ? AND medicine_id = ? LIMIT 1',
+        [pharmacyProfileId, medicineId]
+      );
+      if (existingInv.length > 0) {
+        await conn.execute(
+          `UPDATE pharmacy_inventory
+              SET stock_quantity = stock_quantity + ?,
+                  unit_price = ?,
+                  batch_number = COALESCE(?, batch_number),
+                  expiry_date = COALESCE(?, expiry_date),
+                  is_available = TRUE
+            WHERE id = ?`,
+          [
+            payload.stock_quantity,
+            Number(payload.unit_price).toFixed(2),
+            payload.batch_number ? payload.batch_number.trim() : null,
+            payload.expiry_date || null,
+            existingInv[0].id,
+          ]
+        );
+        ids.push(existingInv[0].id);
+      } else {
+        const [invResult] = await conn.execute(
+          `INSERT INTO pharmacy_inventory (pharmacy_id, medicine_id, batch_number, expiry_date, stock_quantity, unit_price, is_available)
+           VALUES (?, ?, ?, ?, ?, ?, TRUE)`,
+          [
+            pharmacyProfileId,
+            medicineId,
+            payload.batch_number ? payload.batch_number.trim() : null,
+            payload.expiry_date || null,
+            payload.stock_quantity,
+            Number(payload.unit_price).toFixed(2),
+          ]
+        );
+        ids.push(invResult.insertId);
+      }
+    }
+    return ids;
+  });
+
+  return { count: insertedIds.length, inventory_ids: insertedIds };
+}
+
 module.exports = {
   browseAvailableMedicines,
   listPharmacyInventory,
   addInventoryItem,
+  bulkAddInventoryItems,
   updateInventoryItem,
   deleteInventoryItem,
 };

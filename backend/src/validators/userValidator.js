@@ -168,6 +168,18 @@ function makeProfileUpdateValidation(expectedRole = null) {
           return true;
         })
     ),
+    ...['allergies', 'profile.allergies'].map((path) =>
+      body(path)
+        .if((_v, { req }) => (expectedRole || req.user?.role) === ROLES.PATIENT)
+        .optional({ nullable: true })
+        .custom((val) => {
+          if (val === null || val === '') return true;
+          if (typeof val !== 'string' || val.trim().length > 255) {
+            throw new Error('Allergies must not exceed 255 characters');
+          }
+          return true;
+        })
+    ),
 
     // Pharmacy fields
     ...['pharmacy_name', 'profile.pharmacy_name'].map((path) =>

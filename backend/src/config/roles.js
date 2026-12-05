@@ -25,7 +25,7 @@ const ROLE_PROFILES = Object.freeze({
   }),
   [ROLES.PATIENT]: Object.freeze({
     table: 'patient_profiles',
-    fields: Object.freeze(['date_of_birth', 'gender', 'blood_group', 'address', 'emergency_contact']),
+    fields: Object.freeze(['date_of_birth', 'gender', 'blood_group', 'address', 'emergency_contact', 'allergies']),
   }),
   [ROLES.PHARMACIST]: Object.freeze({
     table: 'pharmacy_profiles',

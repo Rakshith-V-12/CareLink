@@ -29,6 +29,31 @@ async function authenticate(req, _res, next) {
       throw new ApiError(401, 'Invalid authentication token');
     }
 
+    // Isolated admin accounts table (only seeded admins can authenticate as 'admin')
+    if (decoded.role === 'admin') {
+      const [adminRows] = await pool.execute(
+        'SELECT id, full_name, email, is_active FROM admin_accounts WHERE id = ? LIMIT 1',
+        [userId]
+      );
+      if (adminRows.length === 0) {
+        throw new ApiError(401, 'Admin account not found');
+      }
+      const admin = adminRows[0];
+      if (!admin.is_active) {
+        throw new ApiError(401, 'Account is deactivated');
+      }
+      req.user = {
+        id: admin.id,
+        full_name: admin.full_name,
+        email: admin.email,
+        phone: null,
+        role: 'admin',
+        is_active: true,
+        profile_id: null,
+      };
+      return next();
+    }
+
     const [rows] = await pool.execute(
       `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.is_active,
               dp.id AS doctor_profile_id,

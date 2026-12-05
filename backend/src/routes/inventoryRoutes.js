@@ -7,6 +7,7 @@ const { ROLES } = require('../config/roles');
 const {
   browseMedicinesValidation,
   addInventoryValidation,
+  bulkAddInventoryValidation,
   inventoryIdParamValidation,
   updateInventoryValidation,
 } = require('../validators/inventoryValidator');
@@ -29,6 +30,15 @@ router.get(
   authenticate,
   authorizeRoles(ROLES.PHARMACIST),
   inventoryController.listPharmacyInventory
+);
+
+router.post(
+  '/pharmacy/inventory/bulk',
+  authenticate,
+  authorizeRoles(ROLES.PHARMACIST),
+  bulkAddInventoryValidation,
+  validateRequest,
+  inventoryController.bulkAddInventoryItems
 );
 
 router.post(

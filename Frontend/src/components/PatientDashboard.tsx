@@ -1,23 +1,38 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import {
+  addFamilyMemberApi,
   Appointment,
   AuthUser,
   bookAppointmentApi,
   browseMedicinesApi,
+  ConsentRequest,
+  createAlarmApi,
+  deleteAlarmApi,
+  deleteFamilyMemberApi,
   DoctorSummary,
+  FamilyMember,
   getDoctorByIdApi,
   getOrderByIdApi,
   getProfileApi,
+  listAlarmsApi,
   listAppointmentsApi,
+  listConsentRequestsApi,
   listDoctorsApi,
+  listFamilyApi,
   listOrdersApi,
   listPrescriptionsApi,
+  MedicationAlarm,
   MedicineListing,
   MedicineOrder,
   placeOrderApi,
   Prescription,
+  respondConsentRequestApi,
+  toggleAlarmApi,
   updateAppointmentStatusApi,
+  updateProfileApi,
 } from '../api/client';
+import { useI18n } from '../i18n';
 import { ProfileSection } from './ProfileSection';
 import {
   Badge,
@@ -34,9 +49,12 @@ export const PATIENT_NAV = [
   { label: 'Home', icon: 'home' },
   { label: 'Book appointment', icon: 'calendar' },
   { label: 'My appointments', icon: 'activity' },
+  { label: 'Medicine alarms', icon: 'pill' },
   { label: 'Prescriptions', icon: 'file' },
-  { label: 'Order medicines', icon: 'pill' },
+  { label: 'Order medicines', icon: 'box' },
   { label: 'My orders', icon: 'truck' },
+  { label: 'Family circle', icon: 'users' },
+  { label: 'Emergency card', icon: 'emergency' },
   { label: 'My profile', icon: 'settings' },
 ];
 
@@ -51,11 +69,14 @@ export function PatientDashboard({
   setActiveTab: (tab: string) => void;
   onUserNameUpdated: (fullName: string) => void;
 }) {
+  const { t } = useI18n();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [orders, setOrders] = useState<MedicineOrder[]>([]);
   const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
   const [medicines, setMedicines] = useState<MedicineListing[]>([]);
+  const [consentRequests, setConsentRequests] = useState<ConsentRequest[]>([]);
+  const [busyConsentId, setBusyConsentId] = useState<number | null>(null);
   const [patientProfile, setPatientProfile] = useState<Record<string, any> | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -82,17 +103,38 @@ export function PatientDashboard({
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
 
+  // Persistent MySQL Family Circle, Medicine Alarms, Allergies, Real QR, Cost estimator
+  const [familyRows, setFamilyRows] = useState<FamilyMember[]>([]);
+  const [activeMember, setActiveMember] = useState(`${user.full_name} (Me)`);
+  const [newFamName, setNewFamName] = useState('');
+  const [newFamRel, setNewFamRel] = useState('Parent');
+  const [newFamBg, setNewFamBg] = useState('O+');
+
+  const [dbAlarms, setDbAlarms] = useState<MedicationAlarm[]>([]);
+  const [newAlarmName, setNewAlarmName] = useState('');
+  const [newAlarmTime, setNewAlarmTime] = useState('8:00');
+  const [newAlarmPeriod, setNewAlarmPeriod] = useState<'AM' | 'PM'>('AM');
+  const [newAlarmNote, setNewAlarmNote] = useState('1 tablet · After meal');
+
+  const [allergies, setAllergies] = useState('');
+  const [savingAllergies, setSavingAllergies] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [costModalOpen, setCostModalOpen] = useState(false);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [appts, prescs, ords, docs, meds, prof] = await Promise.all([
+      const [appts, prescs, ords, docs, meds, prof, consents, alarms, family] = await Promise.all([
         listAppointmentsApi(),
         listPrescriptionsApi(),
         listOrdersApi(),
         listDoctorsApi(),
         browseMedicinesApi(),
         getProfileApi('patient'),
+        listConsentRequestsApi().catch(() => [] as ConsentRequest[]),
+        listAlarmsApi().catch(() => [] as MedicationAlarm[]),
+        listFamilyApi().catch(() => [] as FamilyMember[]),
       ]);
       setAppointments(appts);
       setPrescriptions(prescs);
@@ -100,6 +142,10 @@ export function PatientDashboard({
       setDoctors(docs);
       setMedicines(meds);
       setPatientProfile(prof.profile);
+      setConsentRequests(consents);
+      setDbAlarms(alarms);
+      setFamilyRows(family);
+      setAllergies(prof.profile?.allergies || '');
       if (prof.profile?.address) {
         setDeliveryAddress((prev) => prev || prof.profile?.address || '');
       }
@@ -113,6 +159,37 @@ export function PatientDashboard({
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  // Generate a real scannable QR code whenever emergency profile info changes
+  useEffect(() => {
+    const qrPayload = [
+      'CARELINK EMERGENCY CARD',
+      `Name: ${user.full_name}`,
+      `Blood Group: ${patientProfile?.blood_group || 'Not set'}`,
+      `Allergies: ${allergies || 'None reported'}`,
+      `Emergency Contact: ${patientProfile?.emergency_contact || 'Not set'}`,
+      `Address: ${patientProfile?.address || 'Not set'}`,
+    ].join('\n');
+
+    QRCode.toDataURL(qrPayload, { width: 160, margin: 1, color: { dark: '#0b3c49', light: '#ffffff' } })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => setQrDataUrl(''));
+  }, [user.full_name, patientProfile?.blood_group, patientProfile?.emergency_contact, patientProfile?.address, allergies]);
+
+  async function handleSaveAllergies() {
+    setSavingAllergies(true);
+    setError(null);
+    setNotice('');
+    try {
+      await updateProfileApi('patient', { allergies: allergies.trim() || null });
+      setNotice('Allergies saved to MySQL (synced with Emergency Card & Doctor view).');
+      await loadAll();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setSavingAllergies(false);
+    }
+  }
 
   async function handleBookAppointment(e: FormEvent) {
     e.preventDefault();
@@ -162,6 +239,35 @@ export function PatientDashboard({
     } catch (err) {
       setError(err);
     }
+  }
+
+  async function handleConsentDecision(requestId: number, status: 'approved' | 'denied') {
+    setBusyConsentId(requestId);
+    setError(null);
+    setNotice('');
+    try {
+      await respondConsentRequestApi(requestId, status);
+      setNotice(status === 'approved' ? 'Access granted for 24 hours.' : 'Access request denied.');
+      await loadAll();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusyConsentId(null);
+    }
+  }
+
+  function printPrescription(rx: Prescription) {
+    const win = window.open('', '_blank', 'width=760,height=640');
+    if (!win) return;
+    const rows = rx.items
+      .map(
+        (it) =>
+          `<tr><td>${it.medicine_name}</td><td>${it.dosage_instructions}</td><td>${it.frequency}</td><td>${it.duration}</td><td>${it.quantity}</td></tr>`
+      )
+      .join('');
+    win.document.write(`<!doctype html><html><head><title>CareLink Prescription #${rx.id}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#18353d}h1{color:#0b3c49;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #dfe9e7;padding:8px 10px;text-align:left;font-size:13px}th{background:#f5f9f8}</style></head><body><h1>CareLink Digital Prescription #${rx.id}</h1><p><b>Doctor:</b> ${rx.doctor_name} (${rx.doctor_specialization})<br/><b>Patient:</b> ${rx.patient_name}<br/><b>Date:</b> ${formatDateTime(rx.created_at)}<br/><b>Diagnosis:</b> ${rx.diagnosis}</p>${rx.notes ? `<p><b>Notes:</b> ${rx.notes}</p>` : ''}<table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Qty</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+    win.document.close();
+    win.print();
   }
 
   async function handleViewOrder(orderId: number) {
@@ -249,6 +355,22 @@ export function PatientDashboard({
   const cartEntries = Object.values(cart);
   const cartTotal = cartEntries.reduce((sum, e) => sum + Number(e.item.unit_price) * e.quantity, 0);
 
+  const familyMembers = [
+    { id: 0, member_name: `${user.full_name} (Me)`, relationship: 'Self', blood_group: patientProfile?.blood_group || '—' },
+    ...familyRows,
+  ];
+
+  const takenCount = dbAlarms.filter((a) => a.is_taken).length;
+
+  const avgDoctorFee =
+    doctors.length > 0
+      ? doctors.reduce((s, d) => s + Number(d.consultation_fee), 0) / doctors.length
+      : 300;
+  const avgMedPrice =
+    medicines.length > 0
+      ? medicines.reduce((s, m) => s + Number(m.unit_price), 0) / medicines.length
+      : 50;
+
   return (
     <>
       <ErrorAlert error={error} />
@@ -258,43 +380,53 @@ export function PatientDashboard({
         <>
           <section className="welcome">
             <div>
-              <p className="eyebrow">Patient Portal</p>
-              <h1>Your health, all in one place</h1>
-              <p>Live overview of your CareLink appointments, prescriptions, and medicine orders.</p>
+              <p className="eyebrow">{t('Patient portal')}</p>
+              <h1>{t('Your family’s health, all in one place')}</h1>
+              <p>Live overview of CareLink appointments, medicine alarms, prescriptions, and orders.</p>
             </div>
-            <button className="btn primary" onClick={() => setActiveTab('Book appointment')}>
-              + Book appointment
-            </button>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+              <div className="member-switch">
+                <span>Managing care for</span>
+                <select value={activeMember} onChange={(e) => setActiveMember(e.target.value)}>
+                  {familyMembers.map((m) => (
+                    <option key={m.id} value={m.member_name}>{m.member_name}</option>
+                  ))}
+                </select>
+              </div>
+              <button className="btn primary" onClick={() => setActiveTab('Book appointment')}>
+                {t('+ Book appointment')}
+              </button>
+            </div>
           </section>
 
           <div className="stats">
             <StatCard
+              icon="pill"
+              tone="teal"
+              label={t('Medicines today')}
+              value={`${dbAlarms.length} doses`}
+              meta={`${takenCount} marked taken`}
+            />
+            <StatCard
               icon="calendar"
               tone="blue"
-              label="Upcoming appointments"
+              label={t('Upcoming appointments')}
               value={upcomingAppts.length}
               meta={`${appointments.length} total booked`}
             />
             <StatCard
-              icon="file"
-              tone="teal"
-              label="Prescriptions"
-              value={prescriptions.length}
-              meta="Issued by your doctors"
-            />
-            <StatCard
-              icon="truck"
+              icon="activity"
               tone="amber"
-              label="Medicine orders"
-              value={orders.length}
-              meta={`${orders.filter((o) => !['completed', 'cancelled'].includes(o.status)).length} active`}
+              label={t('Daily steps')}
+              value="6,428"
+              meta="80% of daily goal"
             />
             <StatCard
-              icon="heart"
+              icon="users"
               tone="purple"
-              label="Blood group"
-              value={patientProfile?.blood_group || 'Not set'}
-              meta="Update in My profile"
+              label={t('Family circle')}
+              value={`${familyMembers.length} member${familyMembers.length > 1 ? 's' : ''}`}
+              meta={`${orders.length} orders · ${prescriptions.length} Rx`}
             />
           </div>
 
@@ -302,28 +434,38 @@ export function PatientDashboard({
             <section className="card">
               <div className="card-head">
                 <div>
-                  <p className="eyebrow">Recent care</p>
-                  <h2>Latest prescriptions</h2>
+                  <p className="eyebrow">Today&apos;s care plan</p>
+                  <h2>{t('Medicine alarms')}</h2>
                 </div>
-                <button className="text-button" onClick={() => setActiveTab('Prescriptions')}>
-                  View all <Icon name="chevron" size={15} />
+                <button className="text-button" onClick={() => setActiveTab('Medicine alarms')}>
+                  {t('View all')} <Icon name="chevron" size={15} />
                 </button>
               </div>
               {loading ? (
                 <p className="muted">Loading…</p>
-              ) : prescriptions.length === 0 ? (
-                <p className="muted">No prescriptions issued yet. Book a consultation with a doctor to get started.</p>
+              ) : dbAlarms.length === 0 ? (
+                <p className="muted">No medicine alarms scheduled yet. Add one in the Medicine alarms tab.</p>
               ) : (
-                prescriptions.slice(0, 3).map((rx) => (
-                  <div className="medicine-row" key={rx.id}>
-                    <CircleIcon name="pill" tone="teal" />
+                dbAlarms.slice(0, 3).map((al) => (
+                  <div className={`medicine-row ${al.is_taken ? 'completed' : ''}`} key={al.id}>
+                    <div className="time"><b>{al.alarm_time}</b><small>{al.period}</small></div>
+                    <CircleIcon name={al.is_taken ? 'check' : 'pill'} tone="teal" />
                     <div className="grow">
-                      <b>{rx.diagnosis}</b>
-                      <span>
-                        {rx.doctor_name} · {rx.items.length} medicine(s) · {formatDateTime(rx.created_at)}
-                      </span>
+                      <b>{al.medicine_name}</b>
+                      <span>{al.dosage_note}</span>
                     </div>
-                    <Badge tone="teal">#{rx.id}</Badge>
+                    <Badge tone={al.is_taken ? 'teal' : 'amber'}>{al.is_taken ? 'Taken' : 'Due soon'}</Badge>
+                    {!al.is_taken && (
+                      <button
+                        className="btn small primary"
+                        onClick={async () => {
+                          await toggleAlarmApi(al.id, true);
+                          await loadAll();
+                        }}
+                      >
+                        {t('Mark taken')}
+                      </button>
+                    )}
                   </div>
                 ))
               )}
@@ -333,7 +475,7 @@ export function PatientDashboard({
               <div className="card-head">
                 <div>
                   <p className="eyebrow">Coming up</p>
-                  <h2>Next appointment</h2>
+                  <h2>{t('Next appointment')}</h2>
                 </div>
                 {nextAppt && <Badge tone={statusTone(nextAppt.status)}>{nextAppt.status}</Badge>}
               </div>
@@ -351,7 +493,23 @@ export function PatientDashboard({
                   </div>
                   <div className="button-row">
                     <button className="btn primary small" onClick={() => setActiveTab('My appointments')}>
-                      View all
+                      View details
+                    </button>
+                    <button
+                      className="btn secondary small"
+                      onClick={() => {
+                        const doc = doctors.find((d) => d.doctor_id === nextAppt.doctor_id);
+                        if (doc) {
+                          setBookingDoctor(doc);
+                          const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+                          tomorrow.setMinutes(0, 0, 0);
+                          setBookingDateTime(tomorrow.toISOString().slice(0, 16));
+                        } else {
+                          setActiveTab('Book appointment');
+                        }
+                      }}
+                    >
+                      Reschedule
                     </button>
                     <button
                       className="btn danger small"
@@ -377,10 +535,10 @@ export function PatientDashboard({
               </div>
               <CircleIcon name="emergency" tone="coral" />
               <p>
-                Emergency Contact: {patientProfile?.emergency_contact || 'Not set yet'}
+                Allergy: {allergies} · Contact: {patientProfile?.emergency_contact || 'Not set yet'}
               </p>
-              <button onClick={() => setActiveTab('My profile')}>
-                Update emergency details <Icon name="chevron" />
+              <button onClick={() => setActiveTab('Emergency card')}>
+                Open emergency details <Icon name="chevron" />
               </button>
             </section>
 
@@ -388,7 +546,7 @@ export function PatientDashboard({
               <div className="card-head">
                 <div>
                   <p className="eyebrow">Shortcuts</p>
-                  <h2>Quick actions</h2>
+                  <h2>{t('Quick actions')}</h2>
                 </div>
               </div>
               <div className="quick-grid">
@@ -402,14 +560,14 @@ export function PatientDashboard({
                   <span><b>View prescriptions</b><small>{prescriptions.length} digital records</small></span>
                   <Icon name="chevron" />
                 </button>
-                <button onClick={() => setActiveTab('Order medicines')}>
-                  <CircleIcon name="pill" tone="amber" />
-                  <span><b>Order medicines</b><small>{medicines.length} in-stock items</small></span>
+                <button onClick={() => setActiveTab('Family circle')}>
+                  <CircleIcon name="users" tone="amber" />
+                  <span><b>Add family member</b><small>Manage care together</small></span>
                   <Icon name="chevron" />
                 </button>
-                <button onClick={() => setActiveTab('My orders')}>
-                  <CircleIcon name="truck" tone="purple" />
-                  <span><b>Track orders</b><small>{orders.length} pharmacy orders</small></span>
+                <button onClick={() => setCostModalOpen(true)}>
+                  <CircleIcon name="chart" tone="purple" />
+                  <span><b>Estimate costs</b><small>Plan treatment expenses</small></span>
                   <Icon name="chevron" />
                 </button>
               </div>
@@ -420,8 +578,289 @@ export function PatientDashboard({
             <Icon name="lock" />
             <div>
               <b>Your records are private</b>
-              <span>All appointments, prescriptions, and orders are protected by JWT authentication and strict ownership checks.</span>
+              <span>Only you and the doctors/pharmacies you explicitly allow can view your health records.</span>
             </div>
+            <button type="button" className="text-button" onClick={() => setActiveTab('My profile')}>
+              Manage access
+            </button>
+          </div>
+
+          {consentRequests.filter((c) => c.status === 'pending').length > 0 && (
+            <section className="card" style={{ marginTop: 20 }}>
+              <div className="card-head">
+                <div>
+                  <p className="eyebrow">Doctor access requests</p>
+                  <h2>Pending medical history consent</h2>
+                </div>
+                <Badge tone="amber">{consentRequests.filter((c) => c.status === 'pending').length} pending</Badge>
+              </div>
+              {consentRequests
+                .filter((c) => c.status === 'pending')
+                .map((req) => (
+                  <div className="prescription-row" key={req.id}>
+                    <CircleIcon name="shield" tone="blue" />
+                    <div>
+                      <b>{req.doctor_name} ({req.doctor_specialization})</b>
+                      <small>Reason: {req.reason}</small>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      disabled={busyConsentId === req.id}
+                      onClick={() => handleConsentDecision(req.id, 'approved')}
+                    >
+                      Approve (24h)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn danger small"
+                      disabled={busyConsentId === req.id}
+                      onClick={() => handleConsentDecision(req.id, 'denied')}
+                    >
+                      Deny
+                    </button>
+                  </div>
+                ))}
+            </section>
+          )}
+        </>
+      )}
+
+      {activeTab === 'Medicine alarms' && (
+        <>
+          <section className="welcome">
+            <div>
+              <p className="eyebrow">Daily care plan (synced with MySQL)</p>
+              <h1>{t('Medicine alarms')}</h1>
+              <p>Scheduled doses persist across refreshes and devices.</p>
+            </div>
+          </section>
+
+          <section className="card" style={{ marginBottom: 20 }}>
+            {dbAlarms.length === 0 ? (
+              <p className="muted">No alarms added yet. Create your first reminder below.</p>
+            ) : (
+              dbAlarms.map((al) => (
+                <div className={`medicine-row ${al.is_taken ? 'completed' : ''}`} key={al.id}>
+                  <div className="time"><b>{al.alarm_time}</b><small>{al.period}</small></div>
+                  <CircleIcon name={al.is_taken ? 'check' : 'pill'} tone="teal" />
+                  <div className="grow">
+                    <b>{al.medicine_name}</b>
+                    <span>{al.dosage_note}</span>
+                  </div>
+                  <Badge tone={al.is_taken ? 'teal' : 'amber'}>{al.is_taken ? 'Taken' : 'Scheduled'}</Badge>
+                  <button
+                    className={`btn small ${al.is_taken ? 'secondary' : 'primary'}`}
+                    onClick={async () => {
+                      await toggleAlarmApi(al.id, !al.is_taken);
+                      await loadAll();
+                    }}
+                  >
+                    {al.is_taken ? 'Undo' : t('Mark taken')}
+                  </button>
+                  <button
+                    className="table-action danger"
+                    onClick={async () => {
+                      await deleteAlarmApi(al.id);
+                      await loadAll();
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))
+            )}
+          </section>
+
+          <form
+            className="card"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newAlarmName.trim()) return;
+              setError(null);
+              try {
+                await createAlarmApi({
+                  medicine_name: newAlarmName.trim(),
+                  dosage_note: newAlarmNote.trim(),
+                  alarm_time: newAlarmTime.trim(),
+                  period: newAlarmPeriod,
+                });
+                setNewAlarmName('');
+                setNotice('Medicine alarm saved to MySQL.');
+                await loadAll();
+              } catch (err) {
+                setError(err);
+              }
+            }}
+          >
+            <h3>+ Add medicine reminder</h3>
+            <div className="form-grid">
+              <label className="field">
+                <span>Medicine name *</span>
+                <input required value={newAlarmName} onChange={(e) => setNewAlarmName(e.target.value)} placeholder="e.g. Vitamin C 500mg" />
+              </label>
+              <label className="field">
+                <span>Instructions</span>
+                <input value={newAlarmNote} onChange={(e) => setNewAlarmNote(e.target.value)} placeholder="1 tablet · After meal" />
+              </label>
+              <label className="field">
+                <span>Time</span>
+                <input value={newAlarmTime} onChange={(e) => setNewAlarmTime(e.target.value)} placeholder="8:00" />
+              </label>
+              <label className="field">
+                <span>AM / PM</span>
+                <select value={newAlarmPeriod} onChange={(e) => setNewAlarmPeriod(e.target.value as 'AM' | 'PM')}>
+                  <option value="AM">AM</option>
+                  <option value="PM">PM</option>
+                </select>
+              </label>
+            </div>
+            <button className="btn primary small">Save reminder</button>
+          </form>
+        </>
+      )}
+
+      {activeTab === 'Family circle' && (
+        <>
+          <section className="welcome">
+            <div>
+              <p className="eyebrow">Connected care (synced with MySQL)</p>
+              <h1>{t('Family circle')}</h1>
+              <p>Manage care profiles for family members from one CareLink portal.</p>
+            </div>
+          </section>
+          <div className="cards-grid" style={{ marginBottom: 20 }}>
+            {familyMembers.map((m) => (
+              <article className="card" key={m.id}>
+                <div className="doctor" style={{ marginTop: 0 }}>
+                  <span>{initials(m.member_name)}</span>
+                  <div>
+                    <h3>{m.member_name}</h3>
+                    <p>{m.relationship} · Blood group {m.blood_group || '—'}</p>
+                  </div>
+                </div>
+                <div className="button-row">
+                  <button
+                    className={`btn small ${activeMember === m.member_name ? 'primary' : 'secondary'}`}
+                    style={{ flex: 1 }}
+                    onClick={() => setActiveMember(m.member_name)}
+                  >
+                    {activeMember === m.member_name ? 'Active profile' : 'Switch to member'}
+                  </button>
+                  {m.id !== 0 && (
+                    <button
+                      className="btn danger small"
+                      onClick={async () => {
+                        await deleteFamilyMemberApi(m.id);
+                        await loadAll();
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+          <form
+            className="card"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newFamName.trim()) return;
+              setError(null);
+              try {
+                await addFamilyMemberApi({
+                  member_name: newFamName.trim(),
+                  relationship: newFamRel,
+                  blood_group: newFamBg,
+                });
+                setNewFamName('');
+                setNotice('Family member saved to MySQL.');
+                await loadAll();
+              } catch (err) {
+                setError(err);
+              }
+            }}
+          >
+            <h3>+ Add family member</h3>
+            <div className="form-grid">
+              <label className="field">
+                <span>Name *</span>
+                <input required value={newFamName} onChange={(e) => setNewFamName(e.target.value)} placeholder="e.g. Rohan Sharma" />
+              </label>
+              <label className="field">
+                <span>Relationship</span>
+                <select value={newFamRel} onChange={(e) => setNewFamRel(e.target.value)}>
+                  <option value="Parent">Parent</option>
+                  <option value="Spouse">Spouse</option>
+                  <option value="Child">Child</option>
+                  <option value="Sibling">Sibling</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Blood group</span>
+                <select value={newFamBg} onChange={(e) => setNewFamBg(e.target.value)}>
+                  {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => (
+                    <option key={bg} value={bg}>{bg}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <button className="btn primary small">Save to family circle</button>
+          </form>
+        </>
+      )}
+
+      {activeTab === 'Emergency card' && (
+        <>
+          <section className="welcome">
+            <div>
+              <p className="eyebrow">Quick medical access</p>
+              <h1>{t('Emergency Card')}</h1>
+              <p>Scan the QR code below with any phone camera to read critical emergency details.</p>
+            </div>
+          </section>
+          <div className="patient-grid">
+            <section className="emergency-card">
+              <div>
+                <p>CARELINK EMERGENCY ID</p>
+                <h2>{user.full_name}</h2>
+                <span><b>{patientProfile?.blood_group || 'Not set'}</b> Blood group</span>
+              </div>
+              <div style={{ background: 'white', padding: 6, borderRadius: 10 }} title="Scan with phone camera">
+                {qrDataUrl ? (
+                  <img src={qrDataUrl} alt="Scannable CareLink Emergency QR Code" width={110} height={110} style={{ display: 'block' }} />
+                ) : (
+                  <CircleIcon name="emergency" tone="coral" />
+                )}
+              </div>
+              <p>
+                <b>Known Allergies:</b> {allergies || 'None recorded'}<br />
+                <b>Emergency Contact:</b> {patientProfile?.emergency_contact || 'Not set'}<br />
+                <b>Address:</b> {patientProfile?.address || 'Not set'}
+              </p>
+              <button onClick={() => window.print()}>
+                Print / Save Emergency Card <Icon name="chevron" />
+              </button>
+            </section>
+            <section className="card">
+              <h3>Update known allergies (saved in MySQL)</h3>
+              <label className="field">
+                <span>Allergies / medical alerts</span>
+                <input value={allergies} onChange={(e) => setAllergies(e.target.value)} placeholder="e.g. Penicillin, Peanuts" />
+              </label>
+              <div className="button-row">
+                <button type="button" className="btn primary small" disabled={savingAllergies} onClick={handleSaveAllergies}>
+                  {savingAllergies ? 'Saving…' : 'Save allergies'}
+                </button>
+                <button type="button" className="btn secondary small" onClick={() => setActiveTab('My profile')}>
+                  Edit full profile
+                </button>
+              </div>
+              <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+                Allergies saved here automatically appear on this scannable QR card and on your Doctor&apos;s consultation banner.
+              </p>
+            </section>
           </div>
         </>
       )}
@@ -431,7 +870,7 @@ export function PatientDashboard({
           <section className="welcome">
             <div>
               <p className="eyebrow">Doctor discovery</p>
-              <h1>Browse & book a doctor</h1>
+              <h1>{t('Browse & book a doctor')}</h1>
               <p>Choose from active CareLink doctors and reserve an available time slot.</p>
             </div>
           </section>
@@ -498,7 +937,7 @@ export function PatientDashboard({
           <section className="welcome">
             <div>
               <p className="eyebrow">Appointments</p>
-              <h1>My appointments</h1>
+              <h1>{t('My appointments')}</h1>
               <p>Track appointment statuses or cancel pending and confirmed bookings.</p>
             </div>
             <button className="btn primary" onClick={() => setActiveTab('Book appointment')}>
@@ -575,7 +1014,7 @@ export function PatientDashboard({
           <section className="welcome">
             <div>
               <p className="eyebrow">Medical records</p>
-              <h1>My prescriptions</h1>
+              <h1>{t('My prescriptions')}</h1>
               <p>Digital prescriptions issued by your CareLink doctors.</p>
             </div>
           </section>
@@ -608,6 +1047,11 @@ export function PatientDashboard({
                       </div>
                     </div>
                   ))}
+                  <div className="button-row" style={{ marginTop: 12 }}>
+                    <button type="button" className="btn secondary small" onClick={() => printPrescription(rx)}>
+                      {t('Print prescription')}
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -620,7 +1064,7 @@ export function PatientDashboard({
           <section className="welcome">
             <div>
               <p className="eyebrow">Pharmacy store</p>
-              <h1>Order medicines</h1>
+              <h1>{t('Order medicines')}</h1>
               <p>Browse live pharmacy inventory and place orders with real-time stock verification.</p>
             </div>
           </section>
@@ -733,7 +1177,7 @@ export function PatientDashboard({
           <section className="welcome">
             <div>
               <p className="eyebrow">Pharmacy orders</p>
-              <h1>My medicine orders</h1>
+              <h1>{t('My medicine orders')}</h1>
               <p>Live status updates from the fulfilling pharmacy.</p>
             </div>
             <button className="btn primary" onClick={() => setActiveTab('Order medicines')}>
@@ -862,6 +1306,41 @@ export function PatientDashboard({
             </div>
             <div className="modal-foot">
               <button type="button" className="btn secondary" onClick={() => setViewingOrder(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {costModalOpen && (
+        <div className="modal-backdrop" onClick={() => setCostModalOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <div>
+                <p className="eyebrow">Treatment planner</p>
+                <h2>Estimate care costs</h2>
+                <span>Calculated from live CareLink doctor fees and pharmacy prices</span>
+              </div>
+              <button type="button" onClick={() => setCostModalOpen(false)}>×</button>
+            </div>
+            <div className="modal-body">
+              <div className="medicine-row">
+                <CircleIcon name="calendar" tone="teal" />
+                <div className="grow"><b>Average consultation fee</b><span>Across {doctors.length} active CareLink doctor(s)</span></div>
+                <b>₹{avgDoctorFee.toFixed(2)}</b>
+              </div>
+              <div className="medicine-row">
+                <CircleIcon name="pill" tone="blue" />
+                <div className="grow"><b>Average medicine pack price</b><span>Across {medicines.length} in-stock pharmacy item(s)</span></div>
+                <b>₹{avgMedPrice.toFixed(2)}</b>
+              </div>
+              <div className="medicine-row">
+                <CircleIcon name="chart" tone="purple" />
+                <div className="grow"><b>Estimated visit + 2 medicines</b><span>Approximate out-of-pocket total</span></div>
+                <b>₹{(avgDoctorFee + avgMedPrice * 2).toFixed(2)}</b>
+              </div>
+            </div>
+            <div className="modal-foot">
+              <button type="button" className="btn primary" onClick={() => setCostModalOpen(false)}>Done</button>
             </div>
           </div>
         </div>
