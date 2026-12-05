@@ -11,7 +11,9 @@
  */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
 
+const config = require('../src/config/env');
 const {
   canTransitionAppointment,
   canTransitionOrder,
@@ -190,6 +192,41 @@ test('protected endpoints reject invalid JWT with 401', async () => {
   const json = await res.json();
   assert.equal(res.status, 401);
   assert.equal(json.success, false);
+});
+
+test('protected endpoints reject expired JWT with 401', async () => {
+  const expiredToken = jwt.sign({ sub: 1, role: 'patient' }, config.jwt.secret, {
+    algorithm: 'HS256',
+    expiresIn: -10,
+  });
+  const res = await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${expiredToken}` },
+  });
+  const json = await res.json();
+  assert.equal(res.status, 401);
+  assert.equal(json.success, false);
+  assert.match(json.message, /expired/i);
+});
+
+test('CORS allows configured frontend origins and blocks untrusted origins', async () => {
+  const allowedOrigin = config.corsOrigins[0];
+  const ok = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: allowedOrigin,
+      'Access-Control-Request-Method': 'POST',
+    },
+  });
+  assert.equal(ok.headers.get('access-control-allow-origin'), allowedOrigin);
+
+  const blocked = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'http://untrusted-origin.example',
+      'Access-Control-Request-Method': 'POST',
+    },
+  });
+  assert.equal(blocked.headers.get('access-control-allow-origin'), null);
 });
 
 test('POST /api/auth/register rejects invalid role, weak password, and forbidden fields', async () => {
