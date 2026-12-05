@@ -1,0 +1,404 @@
+{
+  "info": {
+    "name": "CareLink Healthcare Backend (Phase 1 & 2)",
+    "_postman_id": "carelink-phase2-collection",
+    "description": "Importable Postman collection covering Auth, Profiles, Doctor Discovery, Appointments, Prescriptions, Pharmacy Inventory, and Medicine Orders.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "patientToken", "value": "" },
+    { "key": "doctorToken", "value": "" },
+    { "key": "pharmacyToken", "value": "" },
+    { "key": "doctorId", "value": "1" },
+    { "key": "pharmacyId", "value": "1" },
+    { "key": "appointmentId", "value": "1" },
+    { "key": "prescriptionId", "value": "1" },
+    { "key": "inventoryId", "value": "1" },
+    { "key": "orderId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "0. Health",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Login (Seed Patient)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) { pm.collectionVariables.set('patientToken', res.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seed.patient@example.com\",\n  \"password\": \"Patient@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Seed Doctor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('doctorToken', res.data.token);",
+                  "  pm.collectionVariables.set('doctorId', String(res.data.user.profile_id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seed.doctor@example.com\",\n  \"password\": \"Doctor@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Seed Pharmacist)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.token) {",
+                  "  pm.collectionVariables.set('pharmacyToken', res.data.token);",
+                  "  pm.collectionVariables.set('pharmacyId', String(res.data.user.profile_id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seed.pharmacist@example.com\",\n  \"password\": \"Pharma@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "GET Current User (/api/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Patient Dashboard",
+      "item": [
+        {
+          "name": "GET Patient Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/patient/profile"
+          }
+        },
+        {
+          "name": "PUT Patient Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"12 Updated Demo Street\"\n}"
+            },
+            "url": "{{baseUrl}}/api/patient/profile"
+          }
+        },
+        {
+          "name": "GET Browse Doctors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/doctors"
+          }
+        },
+        {
+          "name": "POST Book Appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('appointmentId', String(res.data.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctorId}},\n  \"appointment_datetime\": \"2027-06-01T10:00:00Z\",\n  \"reason\": \"Routine consultation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments"
+          }
+        },
+        {
+          "name": "GET Patient Appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/appointments"
+          }
+        },
+        {
+          "name": "GET Browse Available Medicines",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/medicines"
+          }
+        },
+        {
+          "name": "POST Place Medicine Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('orderId', String(res.data.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pharmacy_id\": {{pharmacyId}},\n  \"delivery_address\": \"1 Test Street, Sample City\",\n  \"items\": [\n    { \"inventory_id\": {{inventoryId}}, \"quantity\": 2 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "GET Patient Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/orders"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Doctor Dashboard",
+      "item": [
+        {
+          "name": "GET Doctor Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+            "url": "{{baseUrl}}/api/doctor/profile"
+          }
+        },
+        {
+          "name": "GET Doctor Appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+            "url": "{{baseUrl}}/api/appointments"
+          }
+        },
+        {
+          "name": "PATCH Confirm Appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\",\n  \"notes\": \"Please arrive 10 minutes early\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/status"
+          }
+        },
+        {
+          "name": "POST Create Prescription",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) { pm.collectionVariables.set('prescriptionId', String(res.data.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{doctorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"diagnosis\": \"Mild seasonal cold\",\n  \"notes\": \"Rest well\",\n  \"items\": [\n    {\n      \"medicine_name\": \"Demo Paracetamol\",\n      \"dosage_instructions\": \"1 tablet after food\",\n      \"frequency\": \"Twice daily\",\n      \"duration\": \"3 days\",\n      \"quantity\": 6\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/prescriptions"
+          }
+        },
+        {
+          "name": "GET Doctor Prescriptions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{doctorToken}}" }],
+            "url": "{{baseUrl}}/api/prescriptions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Pharmacy Dashboard",
+      "item": [
+        {
+          "name": "GET Pharmacy Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{pharmacyToken}}" }],
+            "url": "{{baseUrl}}/api/pharmacy/profile"
+          }
+        },
+        {
+          "name": "GET Pharmacy Inventory",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{pharmacyToken}}" }],
+            "url": "{{baseUrl}}/api/pharmacy/inventory"
+          }
+        },
+        {
+          "name": "POST Add Inventory Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.inventory_id) { pm.collectionVariables.set('inventoryId', String(res.data.inventory_id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{pharmacyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Ibuprofen\",\n  \"generic_name\": \"Ibuprofen\",\n  \"category\": \"Pain Relief\",\n  \"dosage_form\": \"tablet\",\n  \"strength\": \"400mg\",\n  \"requires_prescription\": false,\n  \"stock_quantity\": 40,\n  \"unit_price\": 35.00\n}"
+            },
+            "url": "{{baseUrl}}/api/pharmacy/inventory"
+          }
+        },
+        {
+          "name": "PUT Update Inventory Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{pharmacyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock_quantity\": 60,\n  \"unit_price\": 32.50\n}"
+            },
+            "url": "{{baseUrl}}/api/pharmacy/inventory/{{inventoryId}}"
+          }
+        },
+        {
+          "name": "GET Pharmacy Assigned Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{pharmacyToken}}" }],
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "GET Order Details (with Prescription)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{pharmacyToken}}" }],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "PATCH Update Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{pharmacyToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            },
+            "url": "{{baseUrl}}/api/pharmacy/orders/{{orderId}}/status"
+          }
+        }
+      ]
+    }
+  ]
+}
