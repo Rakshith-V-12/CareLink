@@ -15,6 +15,7 @@ import { ADMIN_NAV, AdminDashboard } from './components/AdminDashboard';
 import { LoginScreen, RegisterScreen } from './components/AuthScreens';
 import { CareAIChat } from './components/CareAIChat';
 import { DOCTOR_NAV, DoctorDashboard } from './components/DoctorDashboard';
+import { EmergencyPublicCard } from './components/EmergencyPublicCard';
 import { PATIENT_NAV, PatientDashboard } from './components/PatientDashboard';
 import { PHARMACY_NAV, PharmacyDashboard } from './components/PharmacyDashboard';
 import { CircleIcon, Icon, initials, Logo } from './components/UI';
@@ -178,8 +179,14 @@ export default function App() {
     };
   }, []);
 
+  const emergencyMatch = pathname.match(/^\/emergency\/(\d+)$/);
+  const publicEmergencyPatientId = emergencyMatch ? Number(emergencyMatch[1]) : null;
+
   useEffect(() => {
     if (bootstrapping) return;
+
+    // Public Emergency Medical Card route works for ANY scanner (no login required)
+    if (publicEmergencyPatientId) return;
 
     if (!user) {
       if (pathname !== '/login' && pathname !== '/register') {
@@ -192,7 +199,7 @@ export default function App() {
     if (pathname !== expectedPath) {
       navigate(expectedPath, true);
     }
-  }, [bootstrapping, user, pathname, navigate]);
+  }, [bootstrapping, user, pathname, navigate, publicEmergencyPatientId]);
 
   // Poll live backend notifications for the signed-in role
   useEffect(() => {
@@ -332,6 +339,15 @@ export default function App() {
   }
 
   const appContent = (() => {
+    if (publicEmergencyPatientId) {
+      return (
+        <EmergencyPublicCard
+          patientId={publicEmergencyPatientId}
+          onGoHome={() => navigate(user ? roleBasePath(user.role) : '/login')}
+        />
+      );
+    }
+
     if (bootstrapping) {
       return (
         <main className="simple-page">

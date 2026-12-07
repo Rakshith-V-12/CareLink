@@ -160,21 +160,27 @@ export function PatientDashboard({
     loadAll();
   }, [loadAll]);
 
-  // Generate a real scannable QR code whenever emergency profile info changes
-  useEffect(() => {
-    const qrPayload = [
-      'CARELINK EMERGENCY CARD',
-      `Name: ${user.full_name}`,
-      `Blood Group: ${patientProfile?.blood_group || 'Not set'}`,
-      `Allergies: ${allergies || 'None reported'}`,
-      `Emergency Contact: ${patientProfile?.emergency_contact || 'Not set'}`,
-      `Address: ${patientProfile?.address || 'Not set'}`,
-    ].join('\n');
+  const emergencyPatientId = patientProfile?.id || user.profile_id || null;
+  const emergencyCardUrl = emergencyPatientId
+    ? `${window.location.origin}/emergency/${emergencyPatientId}`
+    : '';
 
-    QRCode.toDataURL(qrPayload, { width: 160, margin: 1, color: { dark: '#0b3c49', light: '#ffffff' } })
+  // Generate a high-contrast, universally scannable QR code pointing to the public emergency card URL
+  useEffect(() => {
+    if (!emergencyCardUrl) {
+      setQrDataUrl('');
+      return;
+    }
+
+    QRCode.toDataURL(emergencyCardUrl, {
+      width: 320,
+      margin: 4,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#000000', light: '#ffffff' },
+    })
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(''));
-  }, [user.full_name, patientProfile?.blood_group, patientProfile?.emergency_contact, patientProfile?.address, allergies]);
+  }, [emergencyCardUrl]);
 
   async function handleSaveAllergies() {
     setSavingAllergies(true);
@@ -827,9 +833,26 @@ export function PatientDashboard({
                 <h2>{user.full_name}</h2>
                 <span><b>{patientProfile?.blood_group || 'Not set'}</b> Blood group</span>
               </div>
-              <div style={{ background: 'white', padding: 6, borderRadius: 10 }} title="Scan with phone camera">
+              <div
+                style={{
+                  background: '#ffffff',
+                  padding: 8,
+                  borderRadius: 12,
+                  boxShadow: '0 6px 20px rgba(0,0,0,0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Scan with any phone camera or QR scanner"
+              >
                 {qrDataUrl ? (
-                  <img src={qrDataUrl} alt="Scannable CareLink Emergency QR Code" width={110} height={110} style={{ display: 'block' }} />
+                  <img
+                    src={qrDataUrl}
+                    alt="Scannable CareLink Emergency QR Code"
+                    width={176}
+                    height={176}
+                    style={{ display: 'block', imageRendering: 'pixelated' }}
+                  />
                 ) : (
                   <CircleIcon name="emergency" tone="coral" />
                 )}
@@ -857,8 +880,47 @@ export function PatientDashboard({
                   Edit full profile
                 </button>
               </div>
+              {emergencyCardUrl && (
+                <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
+                  <p className="eyebrow" style={{ marginBottom: 6 }}>Live Scannable QR Link</p>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 0, wordBreak: 'break-all' }}>
+                    {emergencyCardUrl}
+                  </p>
+                  <div className="button-row" style={{ flexWrap: 'wrap' }}>
+                    <a
+                      href={emergencyCardUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn secondary small"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      Open live emergency card
+                    </a>
+                    <button
+                      type="button"
+                      className="btn secondary small"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(emergencyCardUrl);
+                        setNotice('Emergency card link copied to clipboard.');
+                      }}
+                    >
+                      Copy link
+                    </button>
+                    {qrDataUrl && (
+                      <a
+                        href={qrDataUrl}
+                        download={`carelink-emergency-qr-${emergencyPatientId}.png`}
+                        className="btn secondary small"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        Download QR PNG
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
               <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
-                Allergies saved here automatically appear on this scannable QR card and on your Doctor&apos;s consultation banner.
+                Anyone scanning this QR code with any phone camera or QR scanner opens your live CareLink Emergency Medical Card — no login required.
               </p>
             </section>
           </div>

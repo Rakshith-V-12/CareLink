@@ -591,3 +591,34 @@ export async function askCareAIApi(
     body: JSON.stringify({ message, history: history.slice(-8) }),
   });
 }
+
+// ---- Public Emergency Card (No Auth Required) ----
+
+export interface PublicEmergencyCard {
+  patient_id: number;
+  full_name: string;
+  phone: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  blood_group: string;
+  allergies: string;
+  emergency_contact: string | null;
+  address: string | null;
+  family_contacts: Array<{
+    member_name: string;
+    relationship: string | null;
+    blood_group: string | null;
+  }>;
+  updated_at: string;
+}
+
+export async function getPublicEmergencyCardApi(patientId: number): Promise<PublicEmergencyCard> {
+  const res = await fetch(`${API_BASE}/emergency/${patientId}`, {
+    headers: { Accept: 'application/json' },
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok || !payload?.success) {
+    throw new Error(payload?.message || 'Emergency medical card not found');
+  }
+  return payload.data as PublicEmergencyCard;
+}

@@ -22,7 +22,10 @@ router.post(
   ],
   validateRequest,
   asyncHandler(async (req, res) => {
-    const result = await generateCareAIReply(req.user, req.body.message, req.body.history || []);
+    const oidcToken = req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN || '';
+    const result = await generateCareAIReply(req.user, req.body.message, req.body.history || [], {
+      oidcToken: typeof oidcToken === 'string' ? oidcToken : '',
+    });
     return res.status(200).json({
       success: true,
       message: 'CareAI reply generated',
