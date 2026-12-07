@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react';
-import { browseMedicinesApi } from '../api/client';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { askCareAIApi } from '../api/client';
 import { useI18n } from '../i18n';
 import { Icon } from './UI';
 
@@ -9,6 +9,21 @@ interface ChatMessage {
   showBookCta?: boolean;
 }
 
+const INITIAL_MESSAGES: ChatMessage[] = [
+  {
+    sender: 'bot',
+    text: 'Hello! I’m CareAI. Ask me about any medicine, storage or missed-dose tips, live pharmacy stock, your appointments/prescriptions/orders, or general health guidance.',
+  },
+];
+
+const SUGGESTIONS = [
+  'How should I store insulin?',
+  'List available medicines',
+  'Tell me about Ibuprofen',
+  'What if I missed a dose?',
+  'Show my appointments',
+];
+
 export function CareAIChat({
   onBookAppointment,
 }: {
@@ -17,73 +32,46 @@ export function CareAIChat({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { sender: 'bot', text: 'Hello! How can I help with your medicines, storage tips, or pharmacy availability today?' },
-  ]);
+  const [loading, setLoading] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open && bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, [messages, loading, open]);
 
   async function askQuestion(question: string) {
     const clean = question.trim();
-    if (!clean) return;
+    if (!clean || loading) return;
+
+    const historySnapshot = messages.slice(-8).map((m) => ({ sender: m.sender, text: m.text }));
     setMessages((prev) => [...prev, { sender: 'user', text: clean }]);
     setInput('');
+    setLoading(true);
 
-    const lower = clean.toLowerCase();
-    if (lower.includes('prescribe') || lower.includes('diagnos') || lower.includes('fever') || lower.includes('pain') || lower.includes('symptom')) {
+    try {
+      const res = await askCareAIApi(clean, historySnapshot);
       setMessages((prev) => [
         ...prev,
         {
           sender: 'bot',
-          text: "I can't diagnose a condition or prescribe medicine. A CareLink doctor can safely assess your symptoms and recommend the right care.",
-          showBookCta: Boolean(onBookAppointment),
+          text: res.reply,
+          showBookCta: Boolean(res.showBookCta && onBookAppointment),
         },
       ]);
-      return;
-    }
-
-    if (lower.includes('insulin') || lower.includes('store') || lower.includes('storage')) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           sender: 'bot',
-          text: 'Store unopened insulin in a refrigerator (2°C–8°C) away from the freezer. Keep tablets in a cool, dry place away from direct sunlight, and check your pharmacist label for specific instructions.',
+          text: 'Sorry, I couldn’t reach CareAI right now. Please try again in a moment, or check the Order medicines / Book appointment tabs directly.',
         },
       ]);
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    if (lower.includes('available') || lower.includes('stock') || lower.includes('paracetamol') || lower.includes('amoxicillin') || lower.includes('vitamin')) {
-      try {
-        const keyword = lower.includes('paracetamol')
-          ? 'Paracetamol'
-          : lower.includes('amoxicillin')
-          ? 'Amoxicillin'
-          : lower.includes('vitamin')
-          ? 'Vitamin'
-          : '';
-        const list = await browseMedicinesApi(keyword ? { search: keyword } : undefined);
-        if (list.length > 0) {
-          const summary = list
-            .slice(0, 3)
-            .map((m) => `${m.medicine_name} (${m.stock_quantity} in stock at ${m.pharmacy_name}, ₹${Number(m.unit_price).toFixed(2)})`)
-            .join('; ');
-          setMessages((prev) => [
-            ...prev,
-            { sender: 'bot', text: `Live pharmacy stock found: ${summary}. You can order directly from the Order medicines tab.` },
-          ]);
-          return;
-        }
-      } catch {
-        // Fallback below
-      }
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        sender: 'bot',
-        text: 'Always follow the dosage and timing printed on your doctor’s prescription. You can check live availability in Order medicines or consult a CareLink doctor for medical advice.',
-      },
-    ]);
   }
 
   function handleSubmit(e: FormEvent) {
@@ -111,13 +99,13 @@ export function CareAIChat({
           <div className="disclaimer">
             <Icon name="shield" size={16} />
             <span>
-              I share general medicine information, storage tips and live stock availability. I can&apos;t diagnose or prescribe. Please consult your doctor.
+              I share general medicine info, storage tips, live stock and your CareLink records. I can&apos;t diagnose or prescribe. Please consult your doctor.
             </span>
           </div>
-          <div className="chat-body">
+          <div className="chat-body" ref={bodyRef}>
             {messages.map((m, idx) => (
               <div key={idx} className={m.sender === 'user' ? 'user-message' : 'bot-message'}>
-                <div>{m.text}</div>
+                <div style={{ whiteSpace: 'pre-line' }}>{m.text}</div>
                 {m.showBookCta && onBookAppointment && (
                   <button
                     type="button"
@@ -133,24 +121,31 @@ export function CareAIChat({
               </div>
             ))}
 
-            <p>Suggested questions</p>
-            <button type="button" onClick={() => askQuestion('How should I store insulin?')}>
-              How should I store insulin?
-            </button>
-            <button type="button" onClick={() => askQuestion('Is Paracetamol available?')}>
-              Is Paracetamol available?
-            </button>
-            <button type="button" onClick={() => askQuestion('Can you prescribe something for my fever?')}>
-              Can you prescribe something for my fever?
-            </button>
+            {loading && (
+              <div className="bot-message">
+                <div>CareAI is thinking…</div>
+              </div>
+            )}
+
+            {messages.length <= 1 && (
+              <>
+                <p>Suggested questions</p>
+                {SUGGESTIONS.map((q) => (
+                  <button key={q} type="button" onClick={() => askQuestion(q)}>
+                    {q}
+                  </button>
+                ))}
+              </>
+            )}
           </div>
           <form className="chat-input" onSubmit={handleSubmit}>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about a medicine…"
+              placeholder="Ask about any medicine, symptom, or order…"
+              disabled={loading}
             />
-            <button type="submit" aria-label="Send message">
+            <button type="submit" aria-label="Send message" disabled={loading}>
               <Icon name="chevron" size={18} />
             </button>
           </form>

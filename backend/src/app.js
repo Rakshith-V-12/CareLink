@@ -20,6 +20,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const consentRoutes = require('./routes/consentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const patientExtrasRoutes = require('./routes/patientExtrasRoutes');
+const careaiRoutes = require('./routes/careaiRoutes');
 
 const app = express();
 
@@ -68,6 +69,7 @@ app.use('/api', orderRoutes);
 app.use('/api/consent', consentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/patient', patientExtrasRoutes);
+app.use('/api/careai', careaiRoutes);
 
 // 404 & centralized error handler
 app.use(notFoundHandler);

@@ -2,7 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
-      "root": "Frontend"
+      "root": "Frontend",
+      "rewrites": [
+        {
+          "source": "/((?!assets/|manifest\\.webmanifest|sw\\.js|icon-192\\.png|icon-512\\.png).*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "backend": {
       "root": "backend",

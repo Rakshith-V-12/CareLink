@@ -573,3 +573,21 @@ export async function addFamilyMemberApi(body: {
 export async function deleteFamilyMemberApi(memberId: number) {
   return apiFetch<null>(`/patient/family/${memberId}`, { method: 'DELETE' });
 }
+
+// ---- CareAI Assistant ----
+
+export interface CareAIReply {
+  reply: string;
+  showBookCta: boolean;
+  source: string;
+}
+
+export async function askCareAIApi(
+  message: string,
+  history: Array<{ sender: 'bot' | 'user'; text: string }> = []
+) {
+  return apiFetch<CareAIReply>('/careai/chat', {
+    method: 'POST',
+    body: JSON.stringify({ message, history: history.slice(-8) }),
+  });
+}

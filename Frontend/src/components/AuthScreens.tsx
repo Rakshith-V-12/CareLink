@@ -9,7 +9,7 @@ const ROLE_META: Record<BackendRole, { label: string; emailPlaceholder: string }
   patient: { label: 'Patient', emailPlaceholder: 'patient@example.com' },
   doctor: { label: 'Doctor', emailPlaceholder: 'doctor@example.com' },
   pharmacist: { label: 'Pharmacy', emailPlaceholder: 'pharmacist@example.com' },
-  admin: { label: 'Admin', emailPlaceholder: 'admin1@carelink.local' },
+  admin: { label: 'Admin', emailPlaceholder: 'Enter administrator email' },
 };
 
 export function LoginScreen({

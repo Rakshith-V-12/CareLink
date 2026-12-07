@@ -1,0 +1,11 @@
+.env
+**/.env
+**/.env.*
+node_modules
+**/node_modules
+**/dist
+.git
+backend/tests
+backend/database
+backend/scripts
+start-carelink.ps1
