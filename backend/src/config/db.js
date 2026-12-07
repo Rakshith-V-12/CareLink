@@ -29,6 +29,11 @@ const pool = mysql.createPool({
   dateStrings: true,
   // Return DECIMAL columns (consultation_fee) as JS numbers instead of strings.
   decimalNumbers: true,
+  // Enable TLS/SSL when connecting to cloud MySQL (Aiven, TiDB Cloud, etc.).
+  // On local non-TLS MySQL 8 after a server restart, allow public key retrieval for caching_sha2_password.
+  ...(config.db.ssl
+    ? { ssl: { rejectUnauthorized: false } }
+    : { allowPublicKeyRetrieval: true }),
 });
 
 // Make every pooled connection use strict SQL mode, so MySQL rejects bad

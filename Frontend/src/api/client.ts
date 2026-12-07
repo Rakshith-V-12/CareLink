@@ -35,7 +35,7 @@ export class ApiClientError extends Error {
   }
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
 const TOKEN_KEY = 'carelink_jwt_token';
 
 type UnauthorizedListener = () => void;

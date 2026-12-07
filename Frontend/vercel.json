@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/((?!assets/|manifest\\.webmanifest|sw\\.js|icon-192\\.png|icon-512\\.png).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -105,6 +105,7 @@ function buildConfig() {
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
+      ssl: String(process.env.DB_SSL || '').toLowerCase() === 'true',
     }),
     jwt: Object.freeze({
       secret: jwtSecret,
