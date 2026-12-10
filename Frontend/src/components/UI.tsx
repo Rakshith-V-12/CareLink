@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
+import { useRef } from 'react';
 import { ApiClientError } from '../api/client';
+import { CountUp } from './MotionPrimitives';
 
 const icons: Record<string, ReactNode> = {
   logo: <><path d="M12 3v18M3 12h18" /><path d="M7 7c3-3 7-3 10 0s3 7 0 10-7 3-10 0-3-7 0-10Z" /></>,
@@ -79,12 +81,22 @@ export function StatCard({
   value: string | number;
   meta: string;
 }) {
+  const ref = useRef<HTMLElement | null>(null);
   return (
-    <article className="stat-card">
+    <article
+      ref={ref}
+      className="stat-card spotlight-card"
+      onMouseMove={(e) => {
+        if (!ref.current) return;
+        const rect = ref.current.getBoundingClientRect();
+        ref.current.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        ref.current.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      }}
+    >
       <CircleIcon name={icon} tone={tone} />
       <div>
         <p>{label}</p>
-        <strong>{value}</strong>
+        <strong>{typeof value === 'number' ? <CountUp value={value} /> : value}</strong>
         <small>{meta}</small>
       </div>
     </article>

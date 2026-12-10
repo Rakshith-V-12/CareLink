@@ -8,7 +8,7 @@
  * 4. Attaches req.user for downstream middleware and controllers
  */
 const { pool } = require('../config/db');
-const { verifyToken } = require('../utils/generateToken');
+const { verifyToken, computeTokenVersion } = require('../utils/generateToken');
 const ApiError = require('../utils/ApiError');
 
 async function authenticate(req, _res, next) {
@@ -32,7 +32,7 @@ async function authenticate(req, _res, next) {
     // Isolated admin accounts table (only seeded admins can authenticate as 'admin')
     if (decoded.role === 'admin') {
       const [adminRows] = await pool.execute(
-        'SELECT id, full_name, email, is_active FROM admin_accounts WHERE id = ? LIMIT 1',
+        'SELECT id, full_name, email, password_hash, is_active FROM admin_accounts WHERE id = ? LIMIT 1',
         [userId]
       );
       if (adminRows.length === 0) {
@@ -41,6 +41,9 @@ async function authenticate(req, _res, next) {
       const admin = adminRows[0];
       if (!admin.is_active) {
         throw new ApiError(401, 'Account is deactivated');
+      }
+      if (decoded.phv && computeTokenVersion(admin.password_hash) !== decoded.phv) {
+        throw new ApiError(401, 'Session revoked after password change. Please sign in again.');
       }
       req.user = {
         id: admin.id,
@@ -55,7 +58,7 @@ async function authenticate(req, _res, next) {
     }
 
     const [rows] = await pool.execute(
-      `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.is_active,
+      `SELECT u.id, u.full_name, u.email, u.phone, u.role, u.password_hash, u.is_active,
               dp.id AS doctor_profile_id,
               pp.id AS patient_profile_id,
               ph.id AS pharmacy_profile_id
@@ -75,6 +78,9 @@ async function authenticate(req, _res, next) {
     const user = rows[0];
     if (!user.is_active) {
       throw new ApiError(401, 'Account is deactivated');
+    }
+    if (decoded.phv && computeTokenVersion(user.password_hash) !== decoded.phv) {
+      throw new ApiError(401, 'Session revoked after password change. Please sign in again.');
     }
 
     let profileId = null;

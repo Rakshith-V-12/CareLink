@@ -137,7 +137,7 @@ async function loginUser({ email, password }) {
     if (!admin.is_active) {
       throw new ApiError(403, 'Account is deactivated');
     }
-    const token = generateToken({ id: admin.id, role: 'admin' });
+    const token = generateToken({ id: admin.id, role: 'admin', password_hash: admin.password_hash });
     return {
       token,
       user: {
@@ -167,7 +167,7 @@ async function loginUser({ email, password }) {
   else if (user.role === ROLES.PATIENT) profileId = user.patient_profile_id;
   else if (user.role === ROLES.PHARMACIST) profileId = user.pharmacy_profile_id;
 
-  const token = generateToken({ id: user.id, role: user.role });
+  const token = generateToken({ id: user.id, role: user.role, password_hash: user.password_hash });
 
   return {
     token,

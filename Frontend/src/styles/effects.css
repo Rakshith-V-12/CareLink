@@ -1,0 +1,192 @@
+/* ==========================================================================
+   CareLink Curated Motion, Tactile Effects & Accessibility
+   ========================================================================== */
+
+/* GPU-Smooth Scroll Progress Bar (transform: scaleX only, driven by rAF) */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #2563eb, #14b8a6);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: var(--z-progress);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Route Progress Pulse Bar */
+.route-pulse-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent, var(--accent), #38bdf8, transparent);
+  z-index: calc(var(--z-progress) + 1);
+  pointer-events: none;
+  animation: route-pulse-slide 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes route-pulse-slide {
+  0% { transform: translateX(-100%); opacity: 1; }
+  80% { transform: translateX(0%); opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* Cursor-Spotlight Cards (--mx / --my tracked on hover) */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(13, 148, 136, 0.11),
+    transparent 68%
+  );
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* Restrained Animated Focal Gradient Border (Hero & CareAI Focal Card Only) */
+.focal-glow-border {
+  position: relative;
+  border: 1px solid transparent !important;
+  background-clip: padding-box;
+}
+
+.focal-glow-border::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(125deg, #0d9488, #38bdf8, #818cf8, #0d9488);
+  background-size: 260% 260%;
+  animation: focal-border-shift 7s ease infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@keyframes focal-border-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Scroll-Reveal Stagger */
+.reveal-item {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Bell Wiggle Animation on Live Notification */
+.bell-wiggle {
+  animation: bell-wiggle-kf 0.65s ease-in-out;
+}
+
+@keyframes bell-wiggle-kf {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(9deg); }
+  80% { transform: rotate(-6deg); }
+}
+
+/* Floating Back-to-Top Button */
+.back-to-top-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 84px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  display: grid;
+  place-items: center;
+  z-index: 38;
+  transition: transform 0.16s ease, opacity 0.2s ease, border-color 0.16s ease;
+}
+
+.back-to-top-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* CareAI Copilot Actions & Typewriter Cursor */
+.careai-msg-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.careai-mini-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 7px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.careai-mini-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin-left: 2px;
+  vertical-align: middle;
+  background: var(--accent);
+  animation: blink-caret 0.8s step-end infinite;
+}
+
+@keyframes blink-caret {
+  50% { opacity: 0; }
+}
+
+/* Respect User Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

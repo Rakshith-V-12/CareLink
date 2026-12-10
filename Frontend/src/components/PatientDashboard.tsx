@@ -1,6 +1,12 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  fireConfetti,
+  MoreMenu,
+  OnboardingChecklist,
+  ShimmerSkeleton,
+} from './MotionPrimitives';
+import {
   addFamilyMemberApi,
   Appointment,
   AuthUser,
@@ -262,16 +268,25 @@ export function PatientDashboard({
     }
   }
 
+  function escapeHtml(val: unknown): string {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function printPrescription(rx: Prescription) {
     const win = window.open('', '_blank', 'width=760,height=640');
     if (!win) return;
     const rows = rx.items
       .map(
         (it) =>
-          `<tr><td>${it.medicine_name}</td><td>${it.dosage_instructions}</td><td>${it.frequency}</td><td>${it.duration}</td><td>${it.quantity}</td></tr>`
+          `<tr><td>${escapeHtml(it.medicine_name)}</td><td>${escapeHtml(it.dosage_instructions)}</td><td>${escapeHtml(it.frequency)}</td><td>${escapeHtml(it.duration)}</td><td>${escapeHtml(it.quantity)}</td></tr>`
       )
       .join('');
-    win.document.write(`<!doctype html><html><head><title>CareLink Prescription #${rx.id}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#18353d}h1{color:#0b3c49;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #dfe9e7;padding:8px 10px;text-align:left;font-size:13px}th{background:#f5f9f8}</style></head><body><h1>CareLink Digital Prescription #${rx.id}</h1><p><b>Doctor:</b> ${rx.doctor_name} (${rx.doctor_specialization})<br/><b>Patient:</b> ${rx.patient_name}<br/><b>Date:</b> ${formatDateTime(rx.created_at)}<br/><b>Diagnosis:</b> ${rx.diagnosis}</p>${rx.notes ? `<p><b>Notes:</b> ${rx.notes}</p>` : ''}<table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Qty</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+    win.document.write(`<!doctype html><html><head><title>CareLink Prescription #${escapeHtml(rx.id)}</title><style>body{font-family:Inter,Arial,sans-serif;padding:28px;color:#18353d}h1{color:#0b3c49;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #dfe9e7;padding:8px 10px;text-align:left;font-size:13px}th{background:#f5f9f8}</style></head><body><h1>CareLink Digital Prescription #${escapeHtml(rx.id)}</h1><p><b>Doctor:</b> ${escapeHtml(rx.doctor_name)} (${escapeHtml(rx.doctor_specialization)})<br/><b>Patient:</b> ${escapeHtml(rx.patient_name)}<br/><b>Date:</b> ${escapeHtml(formatDateTime(rx.created_at))}<br/><b>Diagnosis:</b> ${escapeHtml(rx.diagnosis)}</p>${rx.notes ? `<p><b>Notes:</b> ${escapeHtml(rx.notes)}</p>` : ''}<table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Qty</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
     win.document.close();
     win.print();
   }
@@ -322,6 +337,7 @@ export function PatientDashboard({
       setOrderPrescriptionId('');
       setOrderNotes('');
       setNotice('Medicine order placed! Pharmacy stock has been updated.');
+      fireConfetti();
       await loadAll();
       setActiveTab('My orders');
     } catch (err) {
@@ -436,6 +452,37 @@ export function PatientDashboard({
             />
           </div>
 
+          <OnboardingChecklist
+            title="Complete your CareLink health profile"
+            subtitle="Set up your emergency details, reminders, and first consultation"
+            steps={[
+              {
+                id: 'profile',
+                label: 'Add blood group & emergency contact',
+                done: Boolean(patientProfile?.blood_group && patientProfile?.emergency_contact),
+                onAction: () => setActiveTab('My profile'),
+              },
+              {
+                id: 'allergies',
+                label: 'Record known allergies for Emergency QR',
+                done: Boolean(allergies && allergies.trim()),
+                onAction: () => setActiveTab('Emergency card'),
+              },
+              {
+                id: 'alarm',
+                label: 'Schedule a medicine alarm',
+                done: dbAlarms.length > 0,
+                onAction: () => setActiveTab('Medicine alarms'),
+              },
+              {
+                id: 'appt',
+                label: 'Book your first doctor visit',
+                done: appointments.length > 0,
+                onAction: () => setActiveTab('Book appointment'),
+              },
+            ]}
+          />
+
           <div className="patient-grid">
             <section className="card">
               <div className="card-head">
@@ -448,7 +495,7 @@ export function PatientDashboard({
                 </button>
               </div>
               {loading ? (
-                <p className="muted">Loading…</p>
+                <ShimmerSkeleton rows={3} />
               ) : dbAlarms.length === 0 ? (
                 <p className="muted">No medicine alarms scheduled yet. Add one in the Medicine alarms tab.</p>
               ) : (
@@ -497,33 +544,34 @@ export function PatientDashboard({
                   <div className="appointment-meta">
                     <span><Icon name="calendar" size={16} /> {formatDateTime(nextAppt.appointment_datetime)}</span>
                   </div>
-                  <div className="button-row">
+                  <div className="button-row" style={{ alignItems: 'center' }}>
                     <button className="btn primary small" onClick={() => setActiveTab('My appointments')}>
                       View details
                     </button>
-                    <button
-                      className="btn secondary small"
-                      onClick={() => {
-                        const doc = doctors.find((d) => d.doctor_id === nextAppt.doctor_id);
-                        if (doc) {
-                          setBookingDoctor(doc);
-                          const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
-                          tomorrow.setMinutes(0, 0, 0);
-                          setBookingDateTime(tomorrow.toISOString().slice(0, 16));
-                        } else {
-                          setActiveTab('Book appointment');
-                        }
-                      }}
-                    >
-                      Reschedule
-                    </button>
-                    <button
-                      className="btn danger small"
-                      disabled={busyApptId === nextAppt.id}
-                      onClick={() => handleCancelAppointment(nextAppt.id)}
-                    >
-                      {busyApptId === nextAppt.id ? 'Cancelling…' : 'Cancel'}
-                    </button>
+                    <MoreMenu
+                      items={[
+                        {
+                          label: 'Reschedule visit',
+                          onClick: () => {
+                            const doc = doctors.find((d) => d.doctor_id === nextAppt.doctor_id);
+                            if (doc) {
+                              setBookingDoctor(doc);
+                              const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+                              tomorrow.setMinutes(0, 0, 0);
+                              setBookingDateTime(tomorrow.toISOString().slice(0, 16));
+                            } else {
+                              setActiveTab('Book appointment');
+                            }
+                          },
+                        },
+                        {
+                          label: busyApptId === nextAppt.id ? 'Cancelling…' : 'Cancel appointment',
+                          danger: true,
+                          disabled: busyApptId === nextAppt.id,
+                          onClick: () => handleCancelAppointment(nextAppt.id),
+                        },
+                      ]}
+                    />
                   </div>
                 </>
               ) : (
@@ -937,7 +985,7 @@ export function PatientDashboard({
             </div>
           </section>
 
-          <div className="table-tools" style={{ padding: '0 0 18px' }}>
+          <div className="table-tools" style={{ padding: '0 0 18px', flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
             <div className="search">
               <Icon name="search" size={18} />
               <input
@@ -945,6 +993,25 @@ export function PatientDashboard({
                 onChange={(e) => setDoctorSearch(e.target.value)}
                 placeholder="Search by doctor name, specialization, or qualification…"
               />
+            </div>
+            <div className="filter-pills">
+              <button
+                type="button"
+                className={`filter-pill ${doctorSearch === '' ? 'active' : ''}`}
+                onClick={() => setDoctorSearch('')}
+              >
+                All ({doctors.length})
+              </button>
+              {Array.from(new Set(doctors.map((d) => d.specialization).filter(Boolean))).slice(0, 6).map((spec) => (
+                <button
+                  key={spec}
+                  type="button"
+                  className={`filter-pill ${doctorSearch.toLowerCase() === spec.toLowerCase() ? 'active' : ''}`}
+                  onClick={() => setDoctorSearch(doctorSearch.toLowerCase() === spec.toLowerCase() ? '' : spec)}
+                >
+                  {spec}
+                </button>
+              ))}
             </div>
           </div>
 

@@ -10,6 +10,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const config = require('./config/env');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
+const { createRateLimiter } = require('./middleware/rateLimitMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
@@ -60,8 +61,12 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+// Rate limiters for auth & AI endpoints
+const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 40, message: 'Too many authentication attempts. Please wait a few minutes.' });
+const aiLimiter = createRateLimiter({ windowMs: 5 * 60 * 1000, max: 35, message: 'CareAI rate limit reached. Please try again in a moment.' });
+
 // Phase 1 & Phase 2 routes
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api', userRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/prescriptions', prescriptionRoutes);
@@ -70,7 +75,7 @@ app.use('/api', orderRoutes);
 app.use('/api/consent', consentRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/patient', patientExtrasRoutes);
-app.use('/api/careai', careaiRoutes);
+app.use('/api/careai', aiLimiter, careaiRoutes);
 app.use('/api/emergency', emergencyRoutes);
 
 // 404 & centralized error handler

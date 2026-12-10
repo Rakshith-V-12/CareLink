@@ -1,7 +1,15 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { AuthUser, BackendRole, loginApi, registerApi, setStoredToken } from '../api/client';
 import { LANG_LABELS, LangCode, useI18n } from '../i18n';
+import { ConstellationCanvas, PasswordStrengthMeter, SegmentedControl } from './MotionPrimitives';
 import { ErrorAlert, Icon, Logo } from './UI';
+
+const HERO_PHRASES = [
+  '24h Consent-First Medical Records',
+  'Live Pharmacy Stock & Orders',
+  'Scannable Emergency Medical QR',
+  'CareAI Health & Medicine Assistant',
+];
 
 type PublicRole = 'patient' | 'doctor' | 'pharmacist';
 
@@ -25,11 +33,21 @@ export function LoginScreen({
   const [selectedRole, setSelectedRole] = useState<BackendRole>('patient');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
   const [forgotNotice, setForgotNotice] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [phraseIdx, setPhraseIdx] = useState(0);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setPhraseIdx((i) => (i + 1) % HERO_PHRASES.length);
+    }, 3200);
+    return () => clearInterval(id);
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -54,26 +72,51 @@ export function LoginScreen({
   return (
     <main className="auth-page">
       <section className="auth-art">
-        <Logo light />
+        <ConstellationCanvas />
+        <div style={{ position: 'relative', zIndex: 2 }}>
+          <Logo light />
+        </div>
         <div className="auth-message">
-          <p className="eyebrow light">Healthcare, connected</p>
+          <div className="rotating-phrase-pill">
+            <span className="rotating-phrase-dot" />
+            <span>{HERO_PHRASES[phraseIdx]}</span>
+          </div>
           <h1>One stop for your family&apos;s health.</h1>
           <p>
             Appointments, medicines and medical records — safely connected for everyone you care for.
           </p>
         </div>
-        <div className="network-art" aria-hidden="true">
-          <span className="network-center">
-            <Icon name="heart" size={31} />
-          </span>
-          <span className="node n1"><Icon name="users" /></span>
-          <span className="node n2"><Icon name="pill" /></span>
-          <span className="node n3"><Icon name="calendar" /></span>
-          <i className="line l1" />
-          <i className="line l2" />
-          <i className="line l3" />
+        <div
+          className="hero-tilt-card focal-glow-border"
+          style={{
+            borderRadius: 20,
+            padding: '18px 14px',
+            background: 'rgba(255, 255, 255, 0.05)',
+            backdropFilter: 'blur(10px)',
+            transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+          }}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width - 0.5;
+            const py = (e.clientY - rect.top) / rect.height - 0.5;
+            setTilt({ rx: Number((-py * 8).toFixed(2)), ry: Number((px * 8).toFixed(2)) });
+          }}
+          onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
+          aria-hidden="true"
+        >
+          <div className="network-art">
+            <span className="network-center">
+              <Icon name="heart" size={31} />
+            </span>
+            <span className="node n1"><Icon name="users" /></span>
+            <span className="node n2"><Icon name="pill" /></span>
+            <span className="node n3"><Icon name="calendar" /></span>
+            <i className="line l1" />
+            <i className="line l2" />
+            <i className="line l3" />
+          </div>
         </div>
-        <p className="auth-foot">
+        <p className="auth-foot" style={{ position: 'relative', zIndex: 2 }}>
           <Icon name="shield" size={16} /> Protected by role-based access and encryption
         </p>
       </section>
@@ -98,21 +141,22 @@ export function LoginScreen({
           <h2>{t('Sign in to your account')}</h2>
           <p className="muted">Select your portal and sign in with your CareLink credentials.</p>
 
-          <div className="role-tabs four" role="tablist">
-            {(['patient', 'doctor', 'pharmacist', 'admin'] as BackendRole[]).map((r) => (
-              <button
-                type="button"
-                key={r}
-                className={selectedRole === r ? 'active' : ''}
-                onClick={() => {
-                  setSelectedRole(r);
-                  setError(null);
-                  setForgotNotice(false);
-                }}
-              >
-                {ROLE_META[r].label}
-              </button>
-            ))}
+          <div style={{ margin: '20px 0 20px' }}>
+            <SegmentedControl<BackendRole>
+              ariaLabel="Select portal role"
+              value={selectedRole}
+              onChange={(r) => {
+                setSelectedRole(r);
+                setError(null);
+                setForgotNotice(false);
+              }}
+              options={[
+                { value: 'patient', label: ROLE_META.patient.label },
+                { value: 'doctor', label: ROLE_META.doctor.label },
+                { value: 'pharmacist', label: ROLE_META.pharmacist.label },
+                { value: 'admin', label: ROLE_META.admin.label },
+              ]}
+            />
           </div>
 
           {selectedRole === 'admin' && (
@@ -222,6 +266,7 @@ export function RegisterScreen({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
   // Role-specific fields
   const [specialization, setSpecialization] = useState('');
@@ -349,17 +394,17 @@ export function RegisterScreen({
             : "We'll verify your credentials before activating partner privileges."}
         </p>
 
-        <div className="role-tabs" role="tablist">
-          {(['patient', 'doctor', 'pharmacist'] as PublicRole[]).map((r) => (
-            <button
-              type="button"
-              key={r}
-              className={role === r ? 'active' : ''}
-              onClick={() => setRole(r)}
-            >
-              {ROLE_META[r].label}
-            </button>
-          ))}
+        <div style={{ margin: '18px 0 20px' }}>
+          <SegmentedControl<PublicRole>
+            ariaLabel="Select account type"
+            value={role}
+            onChange={(r) => setRole(r)}
+            options={[
+              { value: 'patient', label: ROLE_META.patient.label },
+              { value: 'doctor', label: ROLE_META.doctor.label },
+              { value: 'pharmacist', label: ROLE_META.pharmacist.label },
+            ]}
+          />
         </div>
 
         <ErrorAlert error={error} />
@@ -379,8 +424,24 @@ export function RegisterScreen({
               <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+919876543210" />
             </label>
             <label className="field">
-              <span>Password * (8+ chars, letters & numbers)</span>
-              <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
+              <span>Password * (8+ chars, letters &amp; numbers)</span>
+              <div className="input-wrap">
+                <input
+                  required
+                  type={showRegPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                />
+                <button
+                  type="button"
+                  aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowRegPassword((v) => !v)}
+                >
+                  <Icon name="eye" size={18} />
+                </button>
+              </div>
+              <PasswordStrengthMeter password={password} />
             </label>
 
             {role === 'doctor' && (

@@ -1,27 +1,46 @@
 /**
- * Lightweight in-memory sliding-window rate limiter for auth endpoints
- * (brute-force protection without adding external dependencies).
+ * Lightweight Sliding-Window Rate Limiter
+ * ---------------------------------------
+ * Protects auth and AI endpoints from brute-force and abuse without
+ * external Redis dependencies. Automatically prunes expired buckets.
  */
-const ApiError = require('../utils/ApiError');
 
-function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 100, message = 'Too many requests, please try again later' } = {}) {
+function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 30, message = 'Too many requests, please try again later.' } = {}) {
   const hits = new Map();
 
-  return function rateLimitMiddleware(req, _res, next) {
-    // Keep automated local tests smooth while still enforcing rate limits in dev/prod
-    const key = `${req.ip || 'local'}:${req.path}`;
+  return function rateLimiter(req, res, next) {
+    // Allow automated local test suites to run smoothly
+    if (process.env.NODE_ENV === 'test') return next();
+
+    const forwarded = req.headers['x-forwarded-for'];
+    const ip = (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') || req.ip || 'unknown';
     const now = Date.now();
-    const record = hits.get(key);
 
-    if (!record || now > record.resetAt) {
-      hits.set(key, { count: 1, resetAt: now + windowMs });
-      return next();
+    let bucket = hits.get(ip);
+    if (!bucket || now > bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs };
+    }
+    bucket.count += 1;
+    hits.set(ip, bucket);
+
+    // Occasional lightweight cleanup
+    if (hits.size > 1000) {
+      for (const [k, v] of hits.entries()) {
+        if (now > v.resetAt) hits.delete(k);
+      }
     }
 
-    record.count += 1;
-    if (record.count > max) {
-      return next(new ApiError(429, message));
+    res.setHeader('X-RateLimit-Limit', String(max));
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, max - bucket.count)));
+
+    if (bucket.count > max) {
+      return res.status(429).json({
+        success: false,
+        message,
+        data: null,
+      });
     }
+
     return next();
   };
 }

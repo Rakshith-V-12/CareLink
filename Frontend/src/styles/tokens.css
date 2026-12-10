@@ -1,0 +1,98 @@
+/* ==========================================================================
+   CareLink Design System Tokens (Light & Dark Mode)
+   Modular SaaS Foundation — Plus Jakarta Sans + DM Sans
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Core Surfaces */
+  --bg: #f6f9f9;
+  --surface: #ffffff;
+  --surface-subtle: #f1f6f6;
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --surface-elevated: #ffffff;
+
+  /* Borders */
+  --border: #dfe8e7;
+  --border-soft: #eaf1f0;
+
+  /* Typography Colors */
+  --text: #0f262d;
+  --text-secondary: #37535b;
+  --text-muted: #60767d;
+
+  /* Brand & Accent */
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-soft: rgba(13, 148, 136, 0.11);
+  --accent-ring: rgba(13, 148, 136, 0.28);
+
+  /* Semantic Palette */
+  --deep: #0b3c49;
+  --teal: #0d9488;
+  --teal-dark: #0f766e;
+  --mint: #e8f7f4;
+  --coral: #ef4444;
+  --amber: #f59e0b;
+  --blue: #2563eb;
+  --ink: #0f262d;
+  --muted: #60767d;
+  --line: #dfe8e7;
+
+  /* Radii */
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(11, 60, 73, 0.05);
+  --shadow-card: 0 4px 16px rgba(11, 60, 73, 0.05), 0 1px 2px rgba(11, 60, 73, 0.04);
+  --shadow-popover: 0 20px 50px rgba(11, 30, 38, 0.16), 0 4px 14px rgba(11, 30, 38, 0.08);
+
+  /* Layout Metrics */
+  --topbar-h: 64px;
+  --sidebar-w: 230px;
+  --sidebar-collapsed-w: 74px;
+  --z-topbar: 40;
+  --z-sidebar: 35;
+  --z-popover: 70;
+  --z-modal: 100;
+  --z-progress: 120;
+}
+
+[data-theme='dark'],
+body.dark {
+  --bg: #071216;
+  --surface: #0d1d23;
+  --surface-subtle: #12262e;
+  --surface-glass: rgba(13, 29, 35, 0.8);
+  --surface-elevated: #132830;
+
+  --border: #1d3943;
+  --border-soft: #162e37;
+
+  --text: #eaf4f6;
+  --text-secondary: #b7cfd5;
+  --text-muted: #82a3ac;
+
+  --accent: #2dd4bf;
+  --accent-hover: #14b8a6;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --accent-ring: rgba(45, 212, 191, 0.32);
+
+  --deep: #e6f4f6;
+  --teal: #2dd4bf;
+  --teal-dark: #14b8a6;
+  --mint: rgba(45, 212, 191, 0.14);
+  --ink: #eaf4f6;
+  --muted: #82a3ac;
+  --line: #1d3943;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.28);
+  --shadow-popover: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.35);
+}
