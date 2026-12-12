@@ -2,7 +2,9 @@ import { FormEvent, useEffect, useState } from 'react';
 import { AuthUser, BackendRole, loginApi, registerApi, setStoredToken } from '../api/client';
 import { LANG_LABELS, LangCode, useI18n } from '../i18n';
 import {
+  AnimatedGridBeams,
   AuroraBackground,
+  ClickSparkLayer,
   ConstellationCanvas,
   CursorAura,
   EkgPulseLine,
@@ -81,7 +83,9 @@ export function LoginScreen({
   return (
     <main className="auth-page">
       <CursorAura />
+      <ClickSparkLayer />
       <section className="auth-art">
+        <AnimatedGridBeams />
         <AuroraBackground />
         <ConstellationCanvas />
         <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -125,7 +129,7 @@ export function LoginScreen({
           }}
         >
           <div className="network-art">
-            <span className="network-center float-slow">
+            <span className="network-center float-slow sonar-ring">
               <Icon name="heart" size={31} />
             </span>
             <span className="node n1 float-slow-delayed"><Icon name="users" /></span>

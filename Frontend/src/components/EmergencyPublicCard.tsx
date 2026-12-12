@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getPublicEmergencyCardApi, PublicEmergencyCard } from '../api/client';
-import { AuroraBackground, EkgPulseLine, TiltCard } from './MotionPrimitives';
+import { AnimatedGridBeams, AuroraBackground, EkgPulseLine, TiltCard } from './MotionPrimitives';
 import { Icon, Logo } from './UI';
 
 function extractPhoneDigits(value: string | null): string | null {
@@ -70,6 +70,7 @@ export function EmergencyPublicCard({
         overflow: 'hidden',
       }}
     >
+      <AnimatedGridBeams />
       <AuroraBackground />
       <div style={{ width: 'min(520px, 100%)', position: 'relative', zIndex: 2 }}>
         <div
@@ -97,7 +98,7 @@ export function EmergencyPublicCard({
           </span>
         </div>
 
-        <TiltCard maxTilt={4} style={{ borderRadius: 18 }}>
+        <TiltCard maxTilt={4} className="holo-foil" style={{ borderRadius: 18 }}>
           <section
             className="card"
             style={{

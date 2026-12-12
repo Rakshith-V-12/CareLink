@@ -162,6 +162,7 @@ export function PatientDashboard({
   const [allergies, setAllergies] = useState('');
   const [savingAllergies, setSavingAllergies] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
+  const [emergencyCardFlipped, setEmergencyCardFlipped] = useState(false);
   const [costModalOpen, setCostModalOpen] = useState(false);
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
 
@@ -908,16 +909,19 @@ export function PatientDashboard({
             </div>
           </section>
           <div className="patient-grid">
-            <TiltCard maxTilt={5} style={{ borderRadius: 16 }}>
-              <section className="emergency-card">
-                <div>
-                  <p>CARELINK EMERGENCY ID</p>
-                  <h2>{user.full_name}</h2>
-                  <span><b>{patientProfile?.blood_group || 'Not set'}</b> Blood group</span>
-                  <div style={{ marginTop: 8, maxWidth: 180 }}>
-                    <EkgPulseLine height={20} />
-                  </div>
-                </div>
+            <div className="flip-scene">
+              <div className={`flip-inner ${emergencyCardFlipped ? 'is-flipped' : ''}`}>
+                <div className="flip-face">
+                  <TiltCard maxTilt={5} className="holo-foil" style={{ borderRadius: 16 }}>
+                    <section className="emergency-card">
+                      <div>
+                        <p>CARELINK EMERGENCY ID</p>
+                        <h2>{user.full_name}</h2>
+                        <span><b>{patientProfile?.blood_group || 'Not set'}</b> Blood group</span>
+                        <div style={{ marginTop: 8, maxWidth: 180 }}>
+                          <EkgPulseLine height={20} />
+                        </div>
+                      </div>
               <div
                 style={{
                   background: '#ffffff',
@@ -947,11 +951,45 @@ export function PatientDashboard({
                 <b>Emergency Contact:</b> {patientProfile?.emergency_contact || 'Not set'}<br />
                 <b>Address:</b> {patientProfile?.address || 'Not set'}
               </p>
-              <button onClick={() => window.print()}>
-                Print / Save Emergency Card <Icon name="chevron" />
-              </button>
-              </section>
-            </TiltCard>
+                      <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8 }}>
+                        <button type="button" style={{ flex: 1 }} onClick={() => window.print()}>
+                          Print / Save Card <Icon name="chevron" />
+                        </button>
+                        <button
+                          type="button"
+                          style={{ flex: '0 0 auto', padding: '0 14px' }}
+                          onClick={() => setEmergencyCardFlipped(true)}
+                          title="Flip card to view responder protocol"
+                        >
+                          Flip ↻
+                        </button>
+                      </div>
+                    </section>
+                  </TiltCard>
+                </div>
+                <div className="flip-face flip-back">
+                  <div>
+                    <p className="eyebrow light" style={{ marginBottom: 6 }}>FIRST RESPONDER PROTOCOL</p>
+                    <h3 style={{ color: '#ffffff', marginBottom: 10 }}>CareLink Verified ID #{emergencyPatientId || '—'}</h3>
+                    <p style={{ fontSize: 13, lineHeight: 1.6, color: '#cbd5e1', margin: 0 }}>
+                      • Point any smartphone camera at the front QR code to view live allergies &amp; contact details without logging in.<br />
+                      • Dial <b>108</b> / <b>112</b> for ambulance dispatch.<br />
+                      • Emergency Contact: <b>{patientProfile?.emergency_contact || 'Not set'}</b>
+                    </p>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                    <span style={{ fontSize: 11, color: '#5eead4', fontFamily: 'var(--font-mono)' }}>LIVE MYSQL SYNC</span>
+                    <button
+                      type="button"
+                      className="btn primary small"
+                      onClick={() => setEmergencyCardFlipped(false)}
+                    >
+                      ← Back to QR
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <section className="card">
               <h3>Update known allergies (saved in MySQL)</h3>
               <label className="field">

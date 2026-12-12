@@ -931,6 +931,220 @@ export function EkgPulseLine({ height = 34 }: { height?: number }) {
 }
 
 /**
+ * Architectural Grid + Traveling Light Beams Background (Vercel / Linear Style)
+ */
+export function AnimatedGridBeams() {
+  return (
+    <div className="grid-beams-bg" aria-hidden="true">
+      <span className="grid-beam horiz-1" />
+      <span className="grid-beam horiz-2" />
+      <span className="grid-beam vert-1" />
+      <span className="grid-beam vert-2" />
+    </div>
+  );
+}
+
+/**
+ * Traveling Light Glow Divider between major page sections
+ */
+export function GlowDivider() {
+  return <div className="glow-divider" aria-hidden="true" />;
+}
+
+/**
+ * Kinetic Text Scramble / Cipher Reveal (decodes cleanly on mount & hover)
+ */
+const SCRAMBLE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·#';
+
+export function TextScramble({
+  text,
+  className = '',
+}: {
+  text: string;
+  className?: string;
+}) {
+  const [display, setDisplay] = useState(text);
+  const rafRef = useRef<number | null>(null);
+
+  const runScramble = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setDisplay(text);
+      return;
+    }
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    let iteration = 0;
+    const step = () => {
+      const next = text
+        .split('')
+        .map((ch, idx) => {
+          if (ch === ' ') return ' ';
+          if (idx < iteration) return text[idx];
+          return SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)];
+        })
+        .join('');
+      setDisplay(next);
+      iteration += 0.65;
+      if (iteration <= text.length) {
+        rafRef.current = requestAnimationFrame(step);
+      } else {
+        setDisplay(text);
+      }
+    };
+    rafRef.current = requestAnimationFrame(step);
+  };
+
+  useEffect(() => {
+    runScramble();
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text]);
+
+  return (
+    <span
+      className={`scramble-badge ${className}`}
+      onMouseEnter={runScramble}
+      title="Hover to decode"
+    >
+      {display}
+    </span>
+  );
+}
+
+/**
+ * Lightweight Canvas Click-Spark Burst (tactile micro-sparks on pointer click)
+ */
+export function ClickSparkLayer() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    type Spark = {
+      x: number;
+      y: number;
+      angle: number;
+      dist: number;
+      maxDist: number;
+      color: string;
+      alpha: number;
+    };
+    const sparks: Spark[] = [];
+    const palette = ['#0d9488', '#2dd4bf', '#38bdf8', '#818cf8'];
+    let raf = 0;
+
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.dist += (s.maxDist - s.dist) * 0.22;
+        s.alpha -= 0.045;
+        if (s.alpha <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        const x1 = s.x + Math.cos(s.angle) * s.dist;
+        const y1 = s.y + Math.sin(s.angle) * s.dist;
+        const x2 = s.x + Math.cos(s.angle) * Math.max(0, s.dist - 8);
+        const y2 = s.y + Math.sin(s.angle) * Math.max(0, s.dist - 8);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (sparks.length > 0) {
+        raf = requestAnimationFrame(draw);
+      } else {
+        raf = 0;
+      }
+    };
+
+    const onClick = (e: MouseEvent) => {
+      const count = 8;
+      for (let i = 0; i < count; i++) {
+        sparks.push({
+          x: e.clientX,
+          y: e.clientY,
+          angle: (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25,
+          dist: 4,
+          maxDist: 22 + Math.random() * 14,
+          color: palette[i % palette.length],
+          alpha: 0.85,
+        });
+      }
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+
+    window.addEventListener('click', onClick, { passive: true });
+    return () => {
+      window.removeEventListener('click', onClick);
+      window.removeEventListener('resize', resize);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="click-spark-canvas" aria-hidden="true" />;
+}
+
+/**
+ * Scroll Parallax Wrapper (GPU translate3d driven by rAF — zero re-renders)
+ */
+export function ScrollParallax({
+  children,
+  speed = 0.08,
+  className = '',
+}: {
+  children: React.ReactNode;
+  speed?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      if (!ref.current) return;
+      const offset = Math.max(-45, Math.min(45, window.scrollY * speed));
+      ref.current.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [speed]);
+
+  return (
+    <div ref={ref} className={className} style={{ willChange: 'transform' }}>
+      {children}
+    </div>
+  );
+}
+
+/**
  * Keyboard Shortcuts Modal (?)
  */
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {

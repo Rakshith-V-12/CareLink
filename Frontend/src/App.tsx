@@ -14,6 +14,7 @@ import {
 import { LoginScreen, RegisterScreen } from './components/AuthScreens';
 import {
   BackToTopButton,
+  ClickSparkLayer,
   CommandItem,
   CommandPalette,
   CursorAura,
@@ -666,6 +667,7 @@ export default function App() {
         <ScrollProgressBar />
         <RoutePulseBar routeKey={`${pathname}:${currentTab}`} />
         <CursorAura />
+        <ClickSparkLayer />
 
         {/* Sticky Frosted-Glass Topbar */}
         <header className="saas-topbar">

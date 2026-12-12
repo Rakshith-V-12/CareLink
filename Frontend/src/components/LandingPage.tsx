@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
 import { LANG_LABELS, LangCode, useI18n } from '../i18n';
 import {
+  AnimatedGridBeams,
   AuroraBackground,
   BackToTopButton,
+  ClickSparkLayer,
   ConstellationCanvas,
   CountUp,
   CursorAura,
   EkgPulseLine,
+  GlowDivider,
   MagneticButton,
   MarqueeTicker,
+  ScrollParallax,
   ScrollProgressBar,
   SegmentedControl,
   SpotlightCard,
+  TextScramble,
   TiltCard,
 } from './MotionPrimitives';
 import { Icon, Logo } from './UI';
@@ -280,6 +285,7 @@ export function LandingPage({
     <div className="lp-root">
       <ScrollProgressBar />
       <CursorAura />
+      <ClickSparkLayer />
 
       {/* Sticky Frosted-Glass Marketing Navbar */}
       <header className="lp-nav">
@@ -336,6 +342,7 @@ export function LandingPage({
 
       {/* Flagship Editorial Hero */}
       <section id="top" className="lp-hero">
+        <AnimatedGridBeams />
         <AuroraBackground />
         <ConstellationCanvas />
         <div className="lp-container lp-hero-grid">
@@ -388,8 +395,9 @@ export function LandingPage({
             </div>
           </div>
 
-          {/* Interactive 3D-Tilt Live Product Preview with Specular Glare */}
-          <TiltCard className="lp-preview-window focal-glow-border" maxTilt={6}>
+          {/* Interactive 3D-Tilt Live Product Preview with Scroll Parallax & Floating Chips */}
+          <ScrollParallax speed={-0.055}>
+            <TiltCard className="lp-preview-window focal-glow-border holo-foil" maxTilt={6}>
             <div className="lp-preview-chrome">
               <div className="lp-chrome-dots">
                 <i style={{ background: '#ef4444' }} />
@@ -446,6 +454,12 @@ export function LandingPage({
               </div>
             </div>
           </TiltCard>
+            <div className="float-chip-row">
+              <span className="float-chip float-slow">⚡ Sub-200ms QR Scan</span>
+              <span className="float-chip float-slow-delayed">🔐 HS256 Instant Revoke</span>
+              <span className="float-chip float-slow">🩺 24h Consent Gate</span>
+            </div>
+          </ScrollParallax>
         </div>
       </section>
 
@@ -631,11 +645,16 @@ export function LandingPage({
         </div>
       </section>
 
+      <GlowDivider />
+
       {/* Security & Architecture Section */}
-      <section id="security" className="lp-section">
-        <div className="lp-container">
+      <section id="security" className="lp-section" style={{ position: 'relative', overflow: 'hidden' }}>
+        <AnimatedGridBeams />
+        <div className="lp-container" style={{ position: 'relative', zIndex: 2 }}>
           <div className="lp-section-head">
-            <p className="eyebrow">Security by architecture</p>
+            <p className="eyebrow">
+              <TextScramble text="HS256 · ZERO-TRUST CONSENT ARCHITECTURE" />
+            </p>
             <h2>Clinical trust built into every layer.</h2>
             <p>
               From bcrypt password hashing and automatic JWT revocation on password changes to
@@ -679,6 +698,8 @@ export function LandingPage({
           </div>
         </div>
       </section>
+
+      <GlowDivider />
 
       {/* Interactive Medicine Safety & Timing Quick-Checker */}
       <section className="lp-section alt">
