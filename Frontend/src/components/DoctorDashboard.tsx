@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { MiniBarChart } from './HealthAnalyticsWidgets';
 import { ShimmerSkeleton } from './MotionPrimitives';
 import {
   Appointment,
@@ -255,6 +256,19 @@ export function DoctorDashboard({
               meta="Total in history"
             />
           </div>
+
+          {appointments.length > 0 && (
+            <MiniBarChart
+              eyebrow="Clinical throughput"
+              title="Consultation Queue Distribution"
+              data={[
+                { label: 'Pending Approval', value: appointments.filter((a) => a.status === 'pending').length, color: '#f59e0b' },
+                { label: 'Confirmed', value: appointments.filter((a) => a.status === 'confirmed').length, color: '#2563eb' },
+                { label: 'Completed', value: appointments.filter((a) => a.status === 'completed').length, color: '#0d9488' },
+                { label: 'Cancelled', value: appointments.filter((a) => a.status === 'cancelled').length, color: '#ef4444' },
+              ]}
+            />
+          )}
 
           {loading ? (
             <div className="card"><ShimmerSkeleton rows={4} /></div>

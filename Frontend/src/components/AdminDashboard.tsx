@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MiniBarChart } from './HealthAnalyticsWidgets';
 import { ShimmerSkeleton } from './MotionPrimitives';
 import {
   AdminOverview,
@@ -162,8 +163,20 @@ export function AdminDashboard({ activeTab }: { activeTab: string }) {
         <StatCard icon="calendar" tone="purple" label="Platform activity" value={overview ? overview.total_appointments + overview.total_orders : '—'} meta={`${overview?.total_appointments ?? 0} appts · ${overview?.total_orders ?? 0} orders`} />
       </div>
 
+      {overview && (
+        <MiniBarChart
+          eyebrow="Ecosystem mix"
+          title="Registered Accounts by Role"
+          data={[
+            { label: 'Patients', value: Math.max(0, overview.total_users - overview.doctors - overview.pharmacies), color: '#0d9488' },
+            { label: 'Doctors', value: overview.doctors, color: '#2563eb' },
+            { label: 'Partner Pharmacies', value: overview.pharmacies, color: '#f59e0b' },
+          ]}
+        />
+      )}
+
       <section className="card table-card">
-        <div className="table-tools">
+        <div className="table-tools" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
           <div className="search">
             <Icon name="search" size={18} />
             <input
@@ -172,12 +185,23 @@ export function AdminDashboard({ activeTab }: { activeTab: string }) {
               placeholder="Search name, email, specialization, or pharmacy…"
             />
           </div>
-          <select className="filter-select" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
-            <option value="">Role: All</option>
-            <option value="doctor">Doctor</option>
-            <option value="pharmacist">Pharmacy</option>
-            <option value="patient">Patient</option>
-          </select>
+          <div className="filter-pills">
+            {[
+              { key: '', label: `All (${users.length})` },
+              { key: 'patient', label: `Patients (${users.filter((u) => u.role === 'patient').length})` },
+              { key: 'doctor', label: `Doctors (${users.filter((u) => u.role === 'doctor').length})` },
+              { key: 'pharmacist', label: `Pharmacies (${users.filter((u) => u.role === 'pharmacist').length})` },
+            ].map((opt) => (
+              <button
+                key={opt.key || 'all'}
+                type="button"
+                className={`filter-pill ${roleFilter === opt.key ? 'active' : ''}`}
+                onClick={() => setRoleFilter(opt.key)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="table-wrap">

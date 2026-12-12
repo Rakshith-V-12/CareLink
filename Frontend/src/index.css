@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap");
+/* Legacy font import removed — Plus Jakarta Sans + DM Sans loaded in index.html */
 
 :root {
   --deep: #0b3c49;
@@ -15,12 +15,12 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; font-family: "Inter", Calibri, sans-serif; color: var(--ink); background: var(--bg); font-size: 14px; }
+body { margin: 0; font-family: var(--font-sans); color: var(--text); background: var(--bg); font-size: 14px; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
-button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid rgba(47, 128, 237, .35); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--accent-ring); outline-offset: 2px; }
 h1, h2, h3, p { margin-top: 0; }
-h1, h2, h3 { font-family: "Lora", Cambria, serif; color: var(--deep); }
+h1, h2, h3 { font-family: var(--font-display); color: var(--text); letter-spacing: -0.02em; }
 h1 { font-size: 30px; line-height: 1.2; margin-bottom: 8px; }
 h2 { font-size: 20px; margin-bottom: 4px; }
 h3 { font-size: 16px; }
@@ -36,7 +36,7 @@ h3 { font-size: 16px; }
 
 /* Auth pages */
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(420px, 46%) 1fr; background: white; }
-.auth-art { position: relative; background: var(--deep); color: white; padding: 48px 9%; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+.auth-art { position: relative; background: linear-gradient(155deg, #072832 0%, #0b3c49 55%, #0c5559 100%); color: white; padding: 48px 9%; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
 .auth-art:after { content: ""; position: absolute; width: 480px; height: 480px; border: 1px solid rgba(255, 255, 255, .06); border-radius: 50%; left: -180px; bottom: -210px; }
 .auth-message { position: relative; z-index: 2; max-width: 530px; }
 .auth-message h1 { color: white; font-size: 48px; line-height: 1.16; }
@@ -144,7 +144,7 @@ h3 { font-size: 16px; }
 .stat-card { padding: 17px; display: flex; align-items: center; gap: 13px; }
 .stat-card > div { display: flex; flex-direction: column; gap: 3px; }
 .stat-card p, .stat-card small { color: var(--muted); font-size: 11px; margin: 0; }
-.stat-card strong { font-family: Lora, Cambria, serif; color: var(--deep); font-size: 20px; }
+.stat-card strong { font-family: var(--font-display); color: var(--text); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
 .circle-icon { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; }
 .circle-icon.mint, .circle-icon.teal { background: var(--mint); color: var(--teal); }
 .circle-icon.blue { background: #eaf2ff; color: var(--blue); }
@@ -175,7 +175,7 @@ h3 { font-size: 16px; }
 .appointment-meta span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .button-row { display: flex; gap: 9px; flex-wrap: wrap; }
 
-.emergency-card { border-radius: 14px; padding: 21px; color: white; background: var(--coral); display: grid; grid-template-columns: 1fr auto; box-shadow: 0 8px 20px rgba(240, 86, 74, .18); }
+.emergency-card { border-radius: 16px; padding: 22px; color: white; background: linear-gradient(135deg, #dc2626 0%, #e11d48 58%, #be123c 100%); display: grid; grid-template-columns: 1fr auto; gap: 10px; box-shadow: 0 14px 34px rgba(220, 38, 38, .26); border: 1px solid rgba(255, 255, 255, 0.16); }
 .emergency-card h2 { color: white; }
 .emergency-card > p { grid-column: 1 / -1; font-size: 12px; margin: 12px 0; }
 .emergency-card > div > p { font-size: 10px; letter-spacing: .12em; font-weight: 700; margin-bottom: 4px; }
@@ -242,7 +242,7 @@ code { background: #f1f5f4; padding: 4px 7px; border-radius: 5px; color: #51666b
 .modal-foot { border-top: 1px solid var(--line); border-bottom: 0; justify-content: flex-end; gap: 9px; }
 
 /* Cart bar */
-.cart-bar { position: sticky; bottom: 16px; background: var(--deep); color: white; border-radius: 14px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; box-shadow: 0 12px 30px rgba(11, 60, 73, .28); flex-wrap: wrap; }
+.cart-bar { position: sticky; bottom: 16px; background: var(--deep-surface); color: white; border-radius: 14px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; box-shadow: 0 12px 30px rgba(11, 60, 73, .28); flex-wrap: wrap; border: 1px solid rgba(255,255,255,0.12); }
 .cart-bar small { color: #a9c8cd; display: block; font-size: 12px; }
 
 .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
@@ -370,9 +370,10 @@ code { background: #f1f5f4; padding: 4px 7px; border-radius: 5px; color: #51666b
 .document small { color: var(--muted); }
 .drawer-actions { display: flex; gap: 8px; position: sticky; bottom: -25px; background: white; padding: 18px 0; border-top: 1px solid var(--line); margin-top: 20px; }
 
-.chat-fab { position: fixed; right: 24px; bottom: 22px; z-index: 30; border: 0; border-radius: 28px; background: var(--deep); color: white; min-height: 50px; padding: 0 18px; display: flex; align-items: center; gap: 9px; box-shadow: 0 9px 25px rgba(11, 60, 73, .3); font-weight: 700; }
-.chat-panel { position: fixed; right: 24px; bottom: 82px; width: 360px; height: 520px; max-height: calc(100vh - 110px); background: white; border-radius: 16px; z-index: 40; box-shadow: 0 20px 60px rgba(11, 60, 73, .25); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); }
-.chat-head { background: var(--deep); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+.chat-fab { position: fixed; right: 24px; bottom: 22px; z-index: 30; border: 1px solid rgba(255,255,255,0.15); border-radius: 999px; background: linear-gradient(135deg, #0b3c49 0%, #0d9488 100%); color: white; min-height: 48px; padding: 0 18px; display: flex; align-items: center; gap: 9px; box-shadow: 0 10px 28px rgba(11, 60, 73, .34); font-weight: 700; transition: transform 0.16s ease, box-shadow 0.16s ease; }
+.chat-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(13, 148, 136, .42); }
+.chat-panel { position: fixed; right: 24px; bottom: 82px; width: 375px; height: 540px; max-height: calc(100vh - 110px); background: var(--surface); border-radius: 18px; z-index: 45; box-shadow: var(--shadow-popover); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); }
+.chat-head { background: linear-gradient(135deg, #072832 0%, #0b3c49 65%, #0f5a63 100%); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
 .chat-head > span { width: 35px; height: 35px; border-radius: 50%; display: grid; place-items: center; background: var(--teal); }
 .chat-head div { display: flex; flex-direction: column; flex: 1; }
 .chat-head small { color: #b8d0d4; margin-top: 2px; font-size: 11px; }
@@ -407,21 +408,16 @@ code { background: #f1f5f4; padding: 4px 7px; border-radius: 5px; color: #51666b
 .notif-clickable small { display: block; color: var(--muted); margin-top: 2px; }
 
 .toast-stack { position: fixed; top: 88px; right: 24px; z-index: 60; display: flex; flex-direction: column; gap: 10px; width: min(350px, calc(100vw - 32px)); }
-.toast-card { background: var(--deep); color: white; border-radius: 12px; padding: 14px 16px; box-shadow: 0 14px 36px rgba(11, 60, 73, .32); display: flex; align-items: flex-start; gap: 11px; border-left: 4px solid var(--teal); animation: toastIn .22s ease-out; }
+.toast-card { background: var(--deep-surface); color: white; border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-popover); display: flex; align-items: flex-start; gap: 11px; border-left: 4px solid var(--accent); animation: toastIn .22s ease-out; }
 .toast-card b { display: block; font-size: 13px; margin-bottom: 2px; }
 .toast-card small { display: block; color: #c7dcdf; font-size: 12px; line-height: 1.4; }
 .toast-card button { border: 0; background: none; color: #a9c8cd; font-size: 18px; line-height: 1; padding: 0 2px; margin-left: auto; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 
-/* ---- Dark Mode Theme ---- */
+/* ---- Dark Mode Theme (tokens managed in styles/tokens.css) ---- */
 body.dark {
-  --bg: #0c1b20;
-  --ink: #e4f0f2;
-  --muted: #93aeb4;
-  --line: #213a42;
-  --mint: #123339;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--text);
 }
 body.dark h1, body.dark h2, body.dark h3 { color: #eaf6f7; }
 body.dark .topbar, body.dark .card, body.dark .stat-card, body.dark .patient-banner, body.dark .modal, body.dark .drawer, body.dark .dropdown-menu, body.dark .chat-panel, body.dark .chat-input, body.dark .bot-message, body.dark .register-card, body.dark .state-card {

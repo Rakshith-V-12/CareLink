@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { MiniBarChart } from './HealthAnalyticsWidgets';
 import { ShimmerSkeleton } from './MotionPrimitives';
 import {
   AuthUser,
@@ -318,29 +319,48 @@ export function PharmacyDashboard({
             <StatCard icon="truck" tone="blue" label={t('Active orders')} value={activeOrdersCount} meta={`${orders.length} total orders`} />
           </div>
 
+          <MiniBarChart
+            eyebrow="Inventory telemetry"
+            title="Live Stock Health Breakdown"
+            data={[
+              { label: 'Healthy Stock (> 10 units)', value: Math.max(0, inventory.length - lowStockCount - outOfStockCount), color: '#0d9488' },
+              { label: 'Low Stock (1–10 units)', value: lowStockCount, color: '#f59e0b' },
+              { label: 'Out of Stock (0 units)', value: outOfStockCount, color: '#ef4444' },
+            ]}
+          />
+
           <section className="card table-card">
-            <div className="table-tools">
-              <div className="search">
-                <Icon name="search" size={18} />
-                <input
-                  value={search}
-                  onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                  placeholder="Search medicine name, generic, or category…"
-                />
+            <div className="table-tools" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <div className="search">
+                  <Icon name="search" size={18} />
+                  <input
+                    value={search}
+                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                    placeholder="Search medicine name, generic, or category…"
+                  />
+                </div>
+                <button type="button" className="btn secondary small" onClick={handleExportCsv}>
+                  Export CSV
+                </button>
               </div>
-              <select
-                className="filter-select"
-                value={stockFilter}
-                onChange={(e) => { setStockFilter(e.target.value); setPage(1); }}
-              >
-                <option value="">Status: All</option>
-                <option value="in">In stock (&gt;10)</option>
-                <option value="low">Low stock (1–10)</option>
-                <option value="out">Out of stock (0)</option>
-              </select>
-              <button type="button" className="btn secondary small" onClick={handleExportCsv}>
-                Export CSV
-              </button>
+              <div className="filter-pills">
+                {[
+                  { key: '', label: `All (${inventory.length})` },
+                  { key: 'in', label: `In stock (${Math.max(0, inventory.length - lowStockCount - outOfStockCount)})` },
+                  { key: 'low', label: `Low stock (${lowStockCount})` },
+                  { key: 'out', label: `Out of stock (${outOfStockCount})` },
+                ].map((opt) => (
+                  <button
+                    key={opt.key || 'all'}
+                    type="button"
+                    className={`filter-pill ${stockFilter === opt.key ? 'active' : ''}`}
+                    onClick={() => { setStockFilter(opt.key); setPage(1); }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="table-wrap">
               <table>

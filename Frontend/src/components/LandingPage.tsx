@@ -155,6 +155,63 @@ const FAQS = [
   },
 ];
 
+const QUICK_MED_GUIDE = [
+  {
+    name: 'Paracetamol',
+    timing: 'With or without food, spaced every 4–6 hours as prescribed',
+    storage: 'Cool, dry place below 25°C away from humidity',
+    caution: 'Do not combine with other paracetamol-containing cold/flu tablets.',
+  },
+  {
+    name: 'Ibuprofen',
+    timing: 'Take with or immediately after food or milk',
+    storage: 'Tightly closed below 25°C',
+    caution: 'Avoid on an empty stomach or if you have gastric ulcers.',
+  },
+  {
+    name: 'Insulin',
+    timing: 'Inject per doctor mealtime/basal schedule; rotate sites',
+    storage: 'Unopened: refrigerate 2°C–8°C (never freeze). Opened: <25–30°C up to 28 days',
+    caution: 'Watch for low blood sugar signs (sweating, shakiness, dizziness).',
+  },
+  {
+    name: 'Metformin',
+    timing: 'Take with meals to minimize stomach upset',
+    storage: 'Moisture-proof container below 25°C',
+    caution: 'Requires periodic kidney/blood checks; limit heavy alcohol.',
+  },
+  {
+    name: 'Omeprazole',
+    timing: '30–60 minutes before breakfast on an empty stomach',
+    storage: 'Cool, dry place away from light',
+    caution: 'Swallow delayed-release capsules whole — do not crush.',
+  },
+  {
+    name: 'Amoxicillin',
+    timing: 'Evenly spaced doses; complete the full prescribed course',
+    storage: 'Capsules below 25°C; liquid suspensions usually refrigerated',
+    caution: 'Prescription only. Inform your doctor of any penicillin allergy.',
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    quote: 'Having patient allergy alerts and 24-hour consent history right beside the consultation queue cut our intake friction in half.',
+    author: 'Dr. Kavya Nair, MD',
+    role: 'Consultant Cardiologist',
+  },
+  {
+    quote: 'Batch expiry alerts and automatic stock deduction on prescription orders eliminated manual spreadsheet reconciliation.',
+    author: 'Rohan Deshmukh',
+    role: 'Lead Pharmacist, MedTrust Pharmacy',
+  },
+  {
+    quote: 'My parents’ Emergency QR cards sit on their phone lockscreens — one camera scan shows blood group, allergies, and my phone number.',
+    author: 'Sneha Kulkarni',
+    role: 'Family Caregiver',
+  },
+];
+
 export function LandingPage({
   darkMode,
   onToggleDark,
@@ -173,6 +230,21 @@ export function LandingPage({
   const [portalRole, setPortalRole] = useState<PortalRole>('patient');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const [selectedMedIdx, setSelectedMedIdx] = useState(0);
+  const [apiLatencyMs, setApiLatencyMs] = useState<number | null>(null);
+
+  // Live system health ping (Vercel / Stripe style operational telemetry)
+  useEffect(() => {
+    const start = performance.now();
+    fetch('/api/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success) {
+          setApiLatencyMs(Math.max(1, Math.round(performance.now() - start)));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Scroll-reveal observer for bento & sections
   useEffect(() => {
@@ -263,7 +335,11 @@ export function LandingPage({
           <div>
             <div className="lp-hero-badge">
               <span className="lp-live-dot" />
-              <span>Connected Healthcare Operating System</span>
+              <span>
+                {apiLatencyMs !== null
+                  ? `All Systems Operational · ${apiLatencyMs}ms API`
+                  : 'Connected Healthcare Operating System'}
+              </span>
             </div>
 
             <h1 className="lp-hero-title">
@@ -589,6 +665,75 @@ export function LandingPage({
         </div>
       </section>
 
+      {/* Interactive Medicine Safety & Timing Quick-Checker */}
+      <section className="lp-section alt">
+        <div className="lp-container">
+          <div className="lp-section-head">
+            <p className="eyebrow">Try CareLink intelligence</p>
+            <h2>Instant Medicine Timing &amp; Storage Quick-Guide</h2>
+            <p>
+              Preview how CareLink surfaces clear, patient-safe medication guidance before you
+              even sign in.
+            </p>
+          </div>
+
+          <div className="filter-pills" style={{ justifyContent: 'center', marginBottom: 22 }}>
+            {QUICK_MED_GUIDE.map((m, idx) => (
+              <button
+                key={m.name}
+                type="button"
+                className={`filter-pill ${selectedMedIdx === idx ? 'active' : ''}`}
+                onClick={() => setSelectedMedIdx(idx)}
+              >
+                {m.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="lp-bento">
+            <SpotlightCard className="lp-bento-card">
+              <div className="lp-bento-icon"><Icon name="calendar" size={20} /></div>
+              <h3>When &amp; How to Take</h3>
+              <p>{QUICK_MED_GUIDE[selectedMedIdx].timing}</p>
+            </SpotlightCard>
+            <SpotlightCard className="lp-bento-card">
+              <div className="lp-bento-icon"><Icon name="box" size={20} /></div>
+              <h3>Proper Storage</h3>
+              <p>{QUICK_MED_GUIDE[selectedMedIdx].storage}</p>
+            </SpotlightCard>
+            <SpotlightCard className="lp-bento-card">
+              <div className="lp-bento-icon"><Icon name="shield" size={20} /></div>
+              <h3>Key Safety Caution</h3>
+              <p>{QUICK_MED_GUIDE[selectedMedIdx].caution}</p>
+            </SpotlightCard>
+          </div>
+        </div>
+      </section>
+
+      {/* Clinician & Caregiver Testimonials */}
+      <section className="lp-section">
+        <div className="lp-container">
+          <div className="lp-section-head">
+            <p className="eyebrow">Trusted workflows</p>
+            <h2>Built for doctors, pharmacies, and families.</h2>
+          </div>
+
+          <div className="lp-bento">
+            {TESTIMONIALS.map((item) => (
+              <SpotlightCard key={item.author} className="lp-bento-card reveal-item">
+                <p style={{ fontSize: 14.5, color: 'var(--text)', lineHeight: 1.65 }}>
+                  &ldquo;{item.quote}&rdquo;
+                </p>
+                <div style={{ marginTop: 'auto', paddingTop: 10, borderTop: '1px solid var(--border-soft)' }}>
+                  <b style={{ display: 'block', fontSize: 13.5 }}>{item.author}</b>
+                  <small className="muted">{item.role}</small>
+                </div>
+              </SpotlightCard>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Interactive FAQ Accordion */}
       <section id="faq" className="lp-section alt">
         <div className="lp-container">
@@ -702,7 +847,12 @@ export function LandingPage({
 
           <div className="lp-footer-bottom">
             <span>© {new Date().getFullYear()} CareLink Healthcare Platform. All rights reserved.</span>
-            <span>Secured with HS256 JWT · Cloud MySQL SSL · 24h Consent</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <span className="lp-live-dot" style={{ width: 7, height: 7 }} />
+              {apiLatencyMs !== null
+                ? `API Operational (${apiLatencyMs}ms) · Cloud MySQL SSL · HS256 JWT`
+                : 'Secured with HS256 JWT · Cloud MySQL SSL · 24h Consent'}
+            </span>
           </div>
         </div>
       </footer>

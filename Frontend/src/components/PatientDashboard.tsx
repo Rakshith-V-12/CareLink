@@ -6,6 +6,7 @@ import {
   OnboardingChecklist,
   ShimmerSkeleton,
 } from './MotionPrimitives';
+import { OrderStatusStepper, PatientVitalsWidget } from './HealthAnalyticsWidgets';
 import {
   addFamilyMemberApi,
   Appointment,
@@ -126,6 +127,7 @@ export function PatientDashboard({
   const [savingAllergies, setSavingAllergies] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [costModalOpen, setCostModalOpen] = useState(false);
+  const [orderStatusFilter, setOrderStatusFilter] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -219,6 +221,7 @@ export function PatientDashboard({
       setBookingDateTime('');
       setBookingReason('');
       setNotice('Appointment booked successfully!');
+      fireConfetti();
       await loadAll();
       setActiveTab('My appointments');
     } catch (err) {
@@ -481,6 +484,12 @@ export function PatientDashboard({
                 onAction: () => setActiveTab('Book appointment'),
               },
             ]}
+          />
+
+          <PatientVitalsWidget
+            userId={user.id}
+            takenAlarms={dbAlarms.filter((a) => a.is_taken).length}
+            totalAlarms={dbAlarms.length}
           />
 
           <div className="patient-grid">
@@ -1076,17 +1085,30 @@ export function PatientDashboard({
 
           <section className="card table-card">
             <div className="table-tools">
-              <select
-                className="filter-select"
-                value={apptFilter}
-                onChange={(e) => setApptFilter(e.target.value)}
-              >
-                <option value="">Status: All</option>
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="completed">Completed</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
+              <div className="filter-pills">
+                {[
+                  { key: '', label: 'All' },
+                  { key: 'pending', label: 'Pending' },
+                  { key: 'confirmed', label: 'Confirmed' },
+                  { key: 'completed', label: 'Completed' },
+                  { key: 'cancelled', label: 'Cancelled' },
+                ].map((s) => {
+                  const cnt = s.key
+                    ? appointments.filter((a) => a.status === s.key).length
+                    : appointments.length;
+                  return (
+                    <button
+                      key={s.key || 'all'}
+                      type="button"
+                      className={`filter-pill ${apptFilter === s.key ? 'active' : ''}`}
+                      onClick={() => setApptFilter(s.key)}
+                    >
+                      <span>{s.label}</span>
+                      <span style={{ opacity: 0.8 }}>({cnt})</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div className="table-wrap">
               <table>
@@ -1199,7 +1221,7 @@ export function PatientDashboard({
           </section>
 
           <section className="card table-card">
-            <div className="table-tools">
+            <div className="table-tools" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 12 }}>
               <div className="search">
                 <Icon name="search" size={18} />
                 <input
@@ -1207,6 +1229,27 @@ export function PatientDashboard({
                   onChange={(e) => setMedSearch(e.target.value)}
                   placeholder="Search medicine, generic name, category, or pharmacy…"
                 />
+              </div>
+              <div className="filter-pills">
+                <button
+                  type="button"
+                  className={`filter-pill ${medSearch === '' ? 'active' : ''}`}
+                  onClick={() => setMedSearch('')}
+                >
+                  All ({medicines.length})
+                </button>
+                {Array.from(new Set(medicines.map((m) => m.category).filter((c): c is string => Boolean(c))))
+                  .slice(0, 6)
+                  .map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`filter-pill ${medSearch.toLowerCase() === cat.toLowerCase() ? 'active' : ''}`}
+                      onClick={() => setMedSearch(medSearch.toLowerCase() === cat.toLowerCase() ? '' : cat)}
+                    >
+                      {cat}
+                    </button>
+                  ))}
               </div>
             </div>
             <div className="table-wrap">
@@ -1315,6 +1358,34 @@ export function PatientDashboard({
           </section>
 
           <section className="card table-card">
+            <div className="table-tools">
+              <div className="filter-pills">
+                {[
+                  { key: '', label: 'All' },
+                  { key: 'pending', label: 'Pending' },
+                  { key: 'confirmed', label: 'Confirmed' },
+                  { key: 'preparing', label: 'Preparing' },
+                  { key: 'ready', label: 'Ready' },
+                  { key: 'completed', label: 'Completed' },
+                  { key: 'cancelled', label: 'Cancelled' },
+                ].map((s) => {
+                  const cnt = s.key
+                    ? orders.filter((o) => o.status === s.key).length
+                    : orders.length;
+                  return (
+                    <button
+                      key={s.key || 'all'}
+                      type="button"
+                      className={`filter-pill ${orderStatusFilter === s.key ? 'active' : ''}`}
+                      onClick={() => setOrderStatusFilter(s.key)}
+                    >
+                      <span>{s.label}</span>
+                      <span style={{ opacity: 0.8 }}>({cnt})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="table-wrap">
               <table>
                 <thead>
@@ -1329,7 +1400,9 @@ export function PatientDashboard({
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((o) => (
+                  {orders
+                    .filter((o) => !orderStatusFilter || o.status === orderStatusFilter)
+                    .map((o) => (
                     <tr key={o.id}>
                       <td><code>#{o.id}</code></td>
                       <td>{o.pharmacy_name}</td>
@@ -1408,7 +1481,8 @@ export function PatientDashboard({
             </div>
             <div className="modal-body">
               <p><b>Status:</b> <Badge tone={statusTone(viewingOrder.status)}>{viewingOrder.status}</Badge></p>
-              <p><b>Delivery address:</b> {viewingOrder.delivery_address || 'Not specified'}</p>
+              <OrderStatusStepper status={viewingOrder.status} />
+              <p style={{ marginTop: 14 }}><b>Delivery address:</b> {viewingOrder.delivery_address || 'Not specified'}</p>
               {viewingOrder.notes && <p><b>Notes:</b> {viewingOrder.notes}</p>}
 
               <h3 style={{ marginTop: 16 }}>Items</h3>
