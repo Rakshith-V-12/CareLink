@@ -45,6 +45,9 @@ const EmergencyPublicCard = lazy(() =>
 const CareAIChat = lazy(() =>
   import('./components/CareAIChat').then((m) => ({ default: m.CareAIChat }))
 );
+const LandingPage = lazy(() =>
+  import('./components/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
 
 interface LiveNotification {
   id: string;
@@ -278,7 +281,7 @@ export default function App() {
     if (publicEmergencyPatientId || isUnknownRoute) return;
 
     if (!user) {
-      if (pathname !== '/login' && pathname !== '/register') {
+      if (pathname !== '/' && pathname !== '/login' && pathname !== '/register') {
         navigate('/login', true);
       }
       return;
@@ -611,6 +614,26 @@ export default function App() {
     }
 
     if (!user) {
+      if (pathname === '/') {
+        return (
+          <Suspense fallback={<div style={{ padding: 32 }}><ShimmerSkeleton rows={5} /></div>}>
+            <LandingPage
+              darkMode={darkMode}
+              onToggleDark={() => setDarkMode((v) => !v)}
+              onGoLogin={() => {
+                setSessionNotice('');
+                navigate('/login');
+              }}
+              onGoRegister={(role) => {
+                setSessionNotice('');
+                setRegisterRole(role);
+                navigate('/register');
+              }}
+              onOpenEmergencyDemo={() => navigate('/emergency/1')}
+            />
+          </Suspense>
+        );
+      }
       if (pathname === '/register') {
         return (
           <RegisterScreen
@@ -627,6 +650,7 @@ export default function App() {
         <LoginScreen
           sessionNotice={sessionNotice}
           onAuthenticated={handleAuthenticated}
+          onBackHome={() => navigate('/')}
           onGoRegister={(role) => {
             setSessionNotice('');
             setRegisterRole(role);

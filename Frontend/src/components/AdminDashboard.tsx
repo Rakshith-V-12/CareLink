@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ShimmerSkeleton } from './MotionPrimitives';
 import {
   AdminOverview,
   AdminUserRow,
@@ -193,7 +194,7 @@ export function AdminDashboard({ activeTab }: { activeTab: string }) {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="empty-state">Loading accounts…</td></tr>
+                <tr><td colSpan={6} style={{ padding: 18 }}><ShimmerSkeleton rows={3} /></td></tr>
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={6} className="empty-state">No matching accounts.</td></tr>
               ) : (

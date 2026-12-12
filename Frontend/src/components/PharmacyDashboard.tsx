@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { ShimmerSkeleton } from './MotionPrimitives';
 import {
   AuthUser,
   bulkAddPharmacyInventoryApi,
@@ -356,7 +357,7 @@ export function PharmacyDashboard({
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={7} className="empty-state">Loading inventory…</td></tr>
+                    <tr><td colSpan={7} style={{ padding: 18 }}><ShimmerSkeleton rows={3} /></td></tr>
                   ) : pagedInventory.length === 0 ? (
                     <tr><td colSpan={7} className="empty-state">No medicines match your filters.</td></tr>
                   ) : (

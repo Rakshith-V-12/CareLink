@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { ShimmerSkeleton } from './MotionPrimitives';
 import {
   Appointment,
   AuthUser,
@@ -256,7 +257,7 @@ export function DoctorDashboard({
           </div>
 
           {loading ? (
-            <div className="card"><p className="muted">Loading appointments…</p></div>
+            <div className="card"><ShimmerSkeleton rows={4} /></div>
           ) : selectedAppt ? (
             <>
               <section className="patient-banner">

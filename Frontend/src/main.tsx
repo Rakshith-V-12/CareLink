@@ -5,6 +5,7 @@ import './index.css';
 import './styles/base.css';
 import './styles/pages.css';
 import './styles/effects.css';
+import './styles/landing.css';
 import './styles/polish.css';
 import App from './App';
 

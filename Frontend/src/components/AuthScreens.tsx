@@ -23,10 +23,12 @@ const ROLE_META: Record<BackendRole, { label: string; emailPlaceholder: string }
 export function LoginScreen({
   onAuthenticated,
   onGoRegister,
+  onBackHome,
   sessionNotice = '',
 }: {
   onAuthenticated: (user: AuthUser) => void;
   onGoRegister: (role: PublicRole) => void;
+  onBackHome?: () => void;
   sessionNotice?: string;
 }) {
   const { lang, setLang, t } = useI18n();
@@ -73,8 +75,25 @@ export function LoginScreen({
     <main className="auth-page">
       <section className="auth-art">
         <ConstellationCanvas />
-        <div style={{ position: 'relative', zIndex: 2 }}>
+        <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Logo light />
+          {onBackHome && (
+            <button
+              type="button"
+              onClick={onBackHome}
+              style={{
+                border: '1px solid rgba(255,255,255,0.22)',
+                background: 'rgba(255,255,255,0.08)',
+                color: '#ffffff',
+                fontSize: 12,
+                fontWeight: 600,
+                padding: '6px 12px',
+                borderRadius: 999,
+              }}
+            >
+              ← Home
+            </button>
+          )}
         </div>
         <div className="auth-message">
           <div className="rotating-phrase-pill">
