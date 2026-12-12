@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getPublicEmergencyCardApi, PublicEmergencyCard } from '../api/client';
+import { AuroraBackground, EkgPulseLine, TiltCard } from './MotionPrimitives';
 import { Icon, Logo } from './UI';
 
 function extractPhoneDigits(value: string | null): string | null {
@@ -58,6 +59,7 @@ export function EmergencyPublicCard({
     <main
       className="simple-page"
       style={{
+        position: 'relative',
         minHeight: '100vh',
         padding: '24px 16px',
         background: 'linear-gradient(160deg, #1b0b0e 0%, #3a1219 45%, #0b3c49 100%)',
@@ -65,9 +67,11 @@ export function EmergencyPublicCard({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}
     >
-      <div style={{ width: 'min(520px, 100%)' }}>
+      <AuroraBackground />
+      <div style={{ width: 'min(520px, 100%)', position: 'relative', zIndex: 2 }}>
         <div
           style={{
             display: 'flex',
@@ -93,16 +97,20 @@ export function EmergencyPublicCard({
           </span>
         </div>
 
-        <section
-          className="card"
-          style={{
-            padding: 24,
-            borderRadius: 18,
-            background: '#ffffff',
-            color: '#0f172a',
-            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)',
-          }}
-        >
+        <TiltCard maxTilt={4} style={{ borderRadius: 18 }}>
+          <section
+            className="card"
+            style={{
+              padding: 24,
+              borderRadius: 18,
+              background: '#ffffff',
+              color: '#0f172a',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)',
+            }}
+          >
+            <div style={{ marginBottom: 8 }}>
+              <EkgPulseLine height={22} />
+            </div>
           {loading && (
             <div style={{ textAlign: 'center', padding: '28px 0' }}>
               <p className="muted" style={{ margin: 0 }}>
@@ -364,7 +372,8 @@ export function EmergencyPublicCard({
               </div>
             </>
           )}
-        </section>
+          </section>
+        </TiltCard>
       </div>
     </main>
   );

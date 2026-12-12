@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { LANG_LABELS, LangCode, useI18n } from '../i18n';
 import {
+  AuroraBackground,
   BackToTopButton,
   ConstellationCanvas,
   CountUp,
+  CursorAura,
+  EkgPulseLine,
+  MagneticButton,
+  MarqueeTicker,
   ScrollProgressBar,
   SegmentedControl,
   SpotlightCard,
+  TiltCard,
 } from './MotionPrimitives';
 import { Icon, Logo } from './UI';
 
@@ -229,7 +235,6 @@ export function LandingPage({
   const [previewTab, setPreviewTab] = useState<PreviewTab>('patient');
   const [portalRole, setPortalRole] = useState<PortalRole>('patient');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [selectedMedIdx, setSelectedMedIdx] = useState(0);
   const [apiLatencyMs, setApiLatencyMs] = useState<number | null>(null);
 
@@ -274,6 +279,7 @@ export function LandingPage({
   return (
     <div className="lp-root">
       <ScrollProgressBar />
+      <CursorAura />
 
       {/* Sticky Frosted-Glass Marketing Navbar */}
       <header className="lp-nav">
@@ -330,11 +336,12 @@ export function LandingPage({
 
       {/* Flagship Editorial Hero */}
       <section id="top" className="lp-hero">
+        <AuroraBackground />
         <ConstellationCanvas />
         <div className="lp-container lp-hero-grid">
           <div>
             <div className="lp-hero-badge">
-              <span className="lp-live-dot" />
+              <span className="lp-live-dot pulse-ring" />
               <span>
                 {apiLatencyMs !== null
                   ? `All Systems Operational · ${apiLatencyMs}ms API`
@@ -344,7 +351,7 @@ export function LandingPage({
 
             <h1 className="lp-hero-title">
               Healthcare that moves at the speed of{' '}
-              <span className="lp-gradient-text">real care.</span>
+              <span className="shimmer-text">real care.</span>
             </h1>
 
             <p className="lp-hero-sub">
@@ -354,16 +361,18 @@ export function LandingPage({
             </p>
 
             <div className="lp-hero-cta">
-              <button
-                type="button"
+              <MagneticButton
                 className="btn primary"
                 onClick={() => onGoRegister('patient')}
               >
                 Create free account →
-              </button>
-              <button type="button" className="btn secondary" onClick={onGoLogin}>
+              </MagneticButton>
+              <MagneticButton
+                className="btn secondary"
+                onClick={onGoLogin}
+              >
                 Sign in to portal
-              </button>
+              </MagneticButton>
               <button type="button" className="btn secondary" onClick={onOpenEmergencyDemo}>
                 View live Emergency QR Card
               </button>
@@ -374,22 +383,13 @@ export function LandingPage({
               <span>✓ Real-Time Pharmacy Stock</span>
               <span>✓ EN / HI / KN Multilingual</span>
             </div>
+            <div style={{ marginTop: 18, maxWidth: 420 }}>
+              <EkgPulseLine height={30} />
+            </div>
           </div>
 
-          {/* Interactive 3D-Tilt Live Product Preview */}
-          <div
-            className="lp-preview-window focal-glow-border"
-            style={{
-              transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-            }}
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const px = (e.clientX - rect.left) / rect.width - 0.5;
-              const py = (e.clientY - rect.top) / rect.height - 0.5;
-              setTilt({ rx: Number((-py * 6).toFixed(2)), ry: Number((px * 6).toFixed(2)) });
-            }}
-            onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-          >
+          {/* Interactive 3D-Tilt Live Product Preview with Specular Glare */}
+          <TiltCard className="lp-preview-window focal-glow-border" maxTilt={6}>
             <div className="lp-preview-chrome">
               <div className="lp-chrome-dots">
                 <i style={{ background: '#ef4444' }} />
@@ -445,9 +445,24 @@ export function LandingPage({
                 ))}
               </div>
             </div>
-          </div>
+          </TiltCard>
         </div>
       </section>
+
+      {/* Infinite Smooth Feature Marquee Ribbon */}
+      <MarqueeTicker
+        items={[
+          '24-Hour Patient Consent Guard',
+          'Universally Scannable Emergency QR',
+          'Real-Time Pharmacy Inventory Sync',
+          'Digital Printable Prescriptions',
+          'CareAI Medical & Portal Assistant',
+          'Live Vitals & Adherence Telemetry',
+          'Family Circle & Daily Alarms',
+          'HS256 JWT Instant Revocation',
+          'Multilingual EN · HI · KN',
+        ]}
+      />
 
       {/* Enterprise Metrics Strip */}
       <section className="lp-metrics-strip">
@@ -769,35 +784,36 @@ export function LandingPage({
       {/* Final CTA Banner */}
       <section className="lp-section">
         <div className="lp-container">
-          <div className="lp-cta-banner">
-            <h2>Ready to experience connected healthcare?</h2>
-            <p>
-              Join CareLink as a Patient, Doctor, or Partner Pharmacy in under a minute — with
-              real-time MySQL sync, Emergency QR, and CareAI built in.
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn"
-                style={{ background: '#ffffff', color: '#0b3c49', minHeight: 48, padding: '0 24px' }}
-                onClick={() => onGoRegister('patient')}
-              >
-                Get started free →
-              </button>
-              <button
-                type="button"
-                className="btn"
-                style={{
-                  background: 'rgba(255,255,255,0.14)',
-                  color: '#ffffff',
-                  borderColor: 'rgba(255,255,255,0.35)',
-                  minHeight: 48,
-                  padding: '0 24px',
-                }}
-                onClick={onGoLogin}
-              >
-                Sign in to existing account
-              </button>
+          <div className="lp-cta-banner" style={{ position: 'relative', overflow: 'hidden' }}>
+            <AuroraBackground />
+            <div style={{ position: 'relative', zIndex: 2 }}>
+              <h2>Ready to experience connected healthcare?</h2>
+              <p>
+                Join CareLink as a Patient, Doctor, or Partner Pharmacy in under a minute — with
+                real-time MySQL sync, Emergency QR, and CareAI built in.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <MagneticButton
+                  className="btn shine-btn"
+                  style={{ background: '#ffffff', color: '#0b3c49', minHeight: 48, padding: '0 24px' }}
+                  onClick={() => onGoRegister('patient')}
+                >
+                  Get started free →
+                </MagneticButton>
+                <MagneticButton
+                  className="btn"
+                  style={{
+                    background: 'rgba(255,255,255,0.14)',
+                    color: '#ffffff',
+                    borderColor: 'rgba(255,255,255,0.35)',
+                    minHeight: 48,
+                    padding: '0 24px',
+                  }}
+                  onClick={onGoLogin}
+                >
+                  Sign in to existing account
+                </MagneticButton>
+              </div>
             </div>
           </div>
         </div>

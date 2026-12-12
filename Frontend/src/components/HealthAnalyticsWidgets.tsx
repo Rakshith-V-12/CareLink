@@ -1,5 +1,5 @@
 import { FormEvent, useMemo, useState } from 'react';
-import { ProgressRing, SpotlightCard } from './MotionPrimitives';
+import { EkgPulseLine, ProgressRing, SpotlightCard } from './MotionPrimitives';
 
 interface StoredVitals {
   bpSys: number;
@@ -171,6 +171,9 @@ export function PatientVitalsWidget({
           <strong>{bmi}</strong>
           <span>{bmiLabel}</span>
         </div>
+      </div>
+      <div style={{ marginTop: 10 }}>
+        <EkgPulseLine height={22} />
       </div>
 
       {editing && (

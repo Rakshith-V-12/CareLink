@@ -1,15 +1,21 @@
 /* ==========================================================================
-   CareLink Curated Motion, Tactile Effects & Accessibility
+   CareLink Flagship Web Effects Library (GPU-Accelerated + Motion-Safe)
+   Includes: Scroll Progress, Route Pulse, Cursor Aura, Aurora Mesh Orbs,
+   Cursor Spotlight, 3D Tilt Glare, Button Shine Sweep, Ripple Wave,
+   Gradient Text Shimmer, Infinite Marquee, Floating Chips, EKG Heartbeat,
+   Tab Entrance Choreography, Modal Spring Pop, Bell Wiggle & Confetti
    ========================================================================== */
 
-/* GPU-Smooth Scroll Progress Bar (transform: scaleX only, driven by rAF) */
+/* 1. GPU-Smooth Scroll Progress Bar (transform: scaleX only, rAF driven) */
 .scroll-progress-bar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent), #2563eb, #14b8a6);
+  background: linear-gradient(90deg, #0d9488, #2563eb, #06b6d4, #2dd4bf);
+  background-size: 200% 100%;
+  animation: shimmer-flow 4s linear infinite;
   transform-origin: left center;
   transform: scaleX(0);
   z-index: var(--z-progress);
@@ -17,7 +23,7 @@
   will-change: transform;
 }
 
-/* Route Progress Pulse Bar */
+/* 2. Route & Tab Progress Pulse Bar */
 .route-pulse-bar {
   position: fixed;
   top: 0;
@@ -36,10 +42,112 @@
   100% { transform: translateX(100%); opacity: 0; }
 }
 
-/* Cursor-Spotlight Cards (--mx / --my tracked on hover) */
+/* 3. Global Cursor Aura (rAF translate3d — silky ambient follow glow) */
+.cursor-aura {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 360px;
+  height: 360px;
+  margin-left: -180px;
+  margin-top: -180px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 48;
+  background: radial-gradient(
+    circle,
+    rgba(13, 148, 136, 0.06) 0%,
+    rgba(37, 99, 235, 0.03) 42%,
+    transparent 70%
+  );
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+[data-theme='dark'] .cursor-aura {
+  background: radial-gradient(
+    circle,
+    rgba(45, 212, 191, 0.09) 0%,
+    rgba(56, 189, 248, 0.04) 42%,
+    transparent 70%
+  );
+}
+
+.cursor-aura.active {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 760px) {
+  .cursor-aura {
+    display: none;
+  }
+}
+
+/* 4. Ambient Floating Aurora Mesh Orbs */
+.aurora-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  opacity: 0.42;
+  will-change: transform;
+}
+
+.aurora-orb.orb-1 {
+  width: 360px;
+  height: 360px;
+  top: -100px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(13, 148, 136, 0.5), transparent 70%);
+  animation: aurora-drift-1 14s ease-in-out infinite alternate;
+}
+
+.aurora-orb.orb-2 {
+  width: 320px;
+  height: 320px;
+  top: 15%;
+  right: -80px;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.42), transparent 70%);
+  animation: aurora-drift-2 17s ease-in-out infinite alternate;
+}
+
+.aurora-orb.orb-3 {
+  width: 280px;
+  height: 280px;
+  bottom: -90px;
+  left: 38%;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.36), transparent 70%);
+  animation: aurora-drift-3 19s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift-1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(55px, 35px, 0) scale(1.14); }
+}
+
+@keyframes aurora-drift-2 {
+  0% { transform: translate3d(0, 0, 0) scale(1.06); }
+  100% { transform: translate3d(-50px, 45px, 0) scale(0.95); }
+}
+
+@keyframes aurora-drift-3 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(40px, -40px, 0) scale(1.12); }
+}
+
+/* 5. Cursor-Spotlight Cards (--mx / --my tracked on hover) */
 .spotlight-card {
   position: relative;
   overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .spotlight-card::before {
@@ -50,8 +158,16 @@
   opacity: 0;
   transition: opacity 0.25s ease;
   background: radial-gradient(
-    280px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(13, 148, 136, 0.11),
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(13, 148, 136, 0.13),
+    transparent 68%
+  );
+}
+
+[data-theme='dark'] .spotlight-card::before {
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(45, 212, 191, 0.16),
     transparent 68%
   );
 }
@@ -60,7 +176,35 @@
   opacity: 1;
 }
 
-/* Restrained Animated Focal Gradient Border (Hero & CareAI Focal Card Only) */
+/* 6. 3D Perspective Tilt Card with Specular Glare */
+.tilt-3d {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  will-change: transform;
+}
+
+.tilt-3d-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: radial-gradient(
+    260px circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.2),
+    transparent 65%
+  );
+  z-index: 3;
+}
+
+.tilt-3d:hover .tilt-3d-glare {
+  opacity: 1;
+}
+
+/* 7. Restrained Animated Focal Gradient Border */
 .focal-glow-border {
   position: relative;
   border: 1px solid transparent !important;
@@ -73,9 +217,9 @@
   inset: -1.5px;
   border-radius: inherit;
   padding: 1.5px;
-  background: linear-gradient(125deg, #0d9488, #38bdf8, #818cf8, #0d9488);
-  background-size: 260% 260%;
-  animation: focal-border-shift 7s ease infinite;
+  background: linear-gradient(125deg, #0d9488, #38bdf8, #818cf8, #2dd4bf, #0d9488);
+  background-size: 300% 300%;
+  animation: focal-border-shift 6.5s ease infinite;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -88,19 +232,264 @@
   100% { background-position: 0% 50%; }
 }
 
-/* Scroll-Reveal Stagger */
+/* 8. Glossy Shine Sweep on Primary Buttons + Click Ripple */
+.btn.primary,
+.shine-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn.primary::after,
+.shine-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn.primary:hover:not(:disabled)::after,
+.shine-btn:hover:not(:disabled)::after {
+  left: 155%;
+}
+
+.magnetic-wrap {
+  display: inline-flex;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ripple-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.42);
+  transform: scale(0);
+  animation: ripple-expand 0.55s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes ripple-expand {
+  to {
+    transform: scale(3.6);
+    opacity: 0;
+  }
+}
+
+/* 9. Animated Shimmer Gradient Text */
+.shimmer-text {
+  background: linear-gradient(110deg, #0d9488 0%, #2563eb 32%, #06b6d4 52%, #0d9488 78%, #2563eb 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer-flow 5.5s linear infinite;
+}
+
+[data-theme='dark'] .shimmer-text {
+  background: linear-gradient(110deg, #2dd4bf 0%, #38bdf8 32%, #a5b4fc 52%, #2dd4bf 78%, #38bdf8 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes shimmer-flow {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
+}
+
+/* 10. Infinite Smooth Feature Marquee Ribbon */
+.marquee-strip {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.marquee-strip:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.marquee-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* 11. Animated Healthcare EKG Heartbeat Pulse Line */
+.ekg-wrap {
+  width: 100%;
+  overflow: hidden;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.ekg-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 460;
+  stroke-dashoffset: 460;
+  animation: ekg-draw 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.emergency-card .ekg-path,
+.auth-art .ekg-path {
+  stroke: rgba(255, 255, 255, 0.88);
+}
+
+@keyframes ekg-draw {
+  0% { stroke-dashoffset: 460; opacity: 0.2; }
+  45% { stroke-dashoffset: 0; opacity: 1; }
+  85% { stroke-dashoffset: -460; opacity: 0.4; }
+  100% { stroke-dashoffset: -460; opacity: 0; }
+}
+
+/* 12. Floating Gently & Live Pulse Ring */
+.float-slow {
+  animation: float-bob 4.8s ease-in-out infinite;
+}
+
+.float-slow-delayed {
+  animation: float-bob 5.4s ease-in-out 1.2s infinite;
+}
+
+@keyframes float-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.pulse-ring:not(.profile-status-dot) {
+  position: relative;
+}
+
+.pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid #10b981;
+  opacity: 0;
+  animation: ping-ring 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes ping-ring {
+  0% { transform: scale(0.8); opacity: 0.85; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* 13. Tab / View Transition & Staggered Scroll-Reveal Choreography */
+.tab-stage-enter {
+  animation: tab-stage-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tab-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .reveal-item {
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(18px) scale(0.985);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+.reveal-item:nth-child(2) { transition-delay: 65ms; }
+.reveal-item:nth-child(3) { transition-delay: 130ms; }
+.reveal-item:nth-child(4) { transition-delay: 195ms; }
+.reveal-item:nth-child(5) { transition-delay: 260ms; }
+.reveal-item:nth-child(6) { transition-delay: 325ms; }
 
 .reveal-item.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
-/* Bell Wiggle Animation on Live Notification */
+/* 14. Modal & Popover Spring Pop-In */
+.modal-backdrop,
+.cmd-backdrop {
+  animation: backdrop-fade 0.18s ease-out both;
+}
+
+.modal,
+.cmd-dialog,
+.account-dropdown,
+.dropdown-panel,
+.more-menu-popover {
+  animation: spring-pop 0.24s cubic-bezier(0.34, 1.38, 0.64, 1) both;
+  transform-origin: top right;
+}
+
+.modal,
+.cmd-dialog {
+  transform-origin: center;
+}
+
+@keyframes backdrop-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spring-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 15. Bell Wiggle & Animated Toast Countdown Bar */
 .bell-wiggle {
   animation: bell-wiggle-kf 0.65s ease-in-out;
 }
@@ -113,33 +502,55 @@
   80% { transform: rotate(-6deg); }
 }
 
-/* Floating Back-to-Top Button */
+.toast-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.toast-card::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: toast-drain 5.5s linear forwards;
+}
+
+@keyframes toast-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* 16. Floating Back-to-Top Button */
 .back-to-top-btn {
   position: fixed;
   right: 24px;
   bottom: 84px;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   color: var(--text);
   box-shadow: var(--shadow-popover);
   display: grid;
   place-items: center;
   z-index: 38;
-  transition: transform 0.16s ease, opacity 0.2s ease, border-color 0.16s ease;
+  transition: transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), border-color 0.16s ease, color 0.16s ease;
 }
 
 .back-to-top-btn:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px) scale(1.06);
   border-color: var(--accent);
   color: var(--accent);
 }
 
-/* CareAI Copilot Actions & Typewriter Cursor */
+/* 17. CareAI Copilot Actions & Typewriter Cursor */
 .careai-msg-actions {
   display: flex;
   gap: 6px;
@@ -155,12 +566,13 @@
   font-weight: 600;
   padding: 3px 8px;
   border-radius: 7px;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
 .careai-mini-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
+  transform: translateY(-1px);
 }
 
 .typewriter-cursor {
@@ -177,7 +589,7 @@
   50% { opacity: 0; }
 }
 
-/* Respect User Motion Preferences */
+/* 18. Respect User Motion Preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -188,5 +600,9 @@
   .reveal-item {
     opacity: 1 !important;
     transform: none !important;
+  }
+  .cursor-aura,
+  .aurora-orb {
+    display: none !important;
   }
 }

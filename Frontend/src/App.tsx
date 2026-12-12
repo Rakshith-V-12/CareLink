@@ -16,6 +16,7 @@ import {
   BackToTopButton,
   CommandItem,
   CommandPalette,
+  CursorAura,
   NotFoundPage,
   RoutePulseBar,
   ScrollProgressBar,
@@ -664,6 +665,7 @@ export default function App() {
       <div className="saas-shell">
         <ScrollProgressBar />
         <RoutePulseBar routeKey={`${pathname}:${currentTab}`} />
+        <CursorAura />
 
         {/* Sticky Frosted-Glass Topbar */}
         <header className="saas-topbar">
@@ -811,7 +813,7 @@ export default function App() {
               >
                 <span className="profile-pill-avatar">
                   {initials(user.full_name)}
-                  <span className="profile-status-dot" />
+                  <span className="profile-status-dot pulse-ring" />
                 </span>
                 <span className="profile-pill-name">{user.full_name.split(' ')[0]}</span>
                 <span className={`profile-pill-chevron ${accountOpen ? 'open' : ''}`}>▾</span>
@@ -942,37 +944,39 @@ export default function App() {
             }}
           >
             <Suspense fallback={<ShimmerSkeleton rows={5} />}>
-              {user.role === 'patient' && (
-                <PatientDashboard
-                  user={user}
-                  activeTab={currentTab}
-                  setActiveTab={setActiveTab}
-                  onUserNameUpdated={(fullName) =>
-                    setUser((prev) => (prev ? { ...prev, full_name: fullName } : prev))
-                  }
-                />
-              )}
-              {user.role === 'doctor' && (
-                <DoctorDashboard
-                  user={user}
-                  activeTab={currentTab}
-                  onUserNameUpdated={(fullName) =>
-                    setUser((prev) => (prev ? { ...prev, full_name: fullName } : prev))
-                  }
-                />
-              )}
-              {user.role === 'pharmacist' && (
-                <PharmacyDashboard
-                  user={user}
-                  activeTab={currentTab}
-                  onUserNameUpdated={(fullName) =>
-                    setUser((prev) => (prev ? { ...prev, full_name: fullName } : prev))
-                  }
-                />
-              )}
-              {user.role === 'admin' && (
-                <AdminDashboard activeTab={currentTab} />
-              )}
+              <div key={`${user.role}:${currentTab}`} className="tab-stage-enter">
+                {user.role === 'patient' && (
+                  <PatientDashboard
+                    user={user}
+                    activeTab={currentTab}
+                    setActiveTab={setActiveTab}
+                    onUserNameUpdated={(fullName) =>
+                      setUser((prev) => (prev ? { ...prev, full_name: fullName } : prev))
+                    }
+                  />
+                )}
+                {user.role === 'doctor' && (
+                  <DoctorDashboard
+                    user={user}
+                    activeTab={currentTab}
+                    onUserNameUpdated={(fullName) =>
+                      setUser((prev) => (prev ? { ...prev, full_name: fullName } : prev))
+                    }
+                  />
+                )}
+                {user.role === 'pharmacist' && (
+                  <PharmacyDashboard
+                    user={user}
+                    activeTab={currentTab}
+                    onUserNameUpdated={(fullName) =>
+                      setUser((prev) => (prev ? { ...prev, full_name: fullName } : prev))
+                    }
+                  />
+                )}
+                {user.role === 'admin' && (
+                  <AdminDashboard activeTab={currentTab} />
+                )}
+              </div>
             </Suspense>
           </main>
         </div>

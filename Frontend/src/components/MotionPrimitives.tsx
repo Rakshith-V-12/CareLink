@@ -722,6 +722,215 @@ export function CommandPalette({
 }
 
 /**
+ * Global Cursor Aura (rAF-lerped ambient radial glow following pointer)
+ */
+export function CursorAura() {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia?.('(hover: none)').matches) return;
+
+    let raf = 0;
+    let tx = -500;
+    let ty = -500;
+    let cx = -500;
+    let cy = -500;
+    let active = false;
+
+    const onMove = (e: MouseEvent) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      if (!active && ref.current) {
+        active = true;
+        ref.current.classList.add('active');
+      }
+    };
+    const onLeave = () => {
+      active = false;
+      ref.current?.classList.remove('active');
+    };
+
+    const tick = () => {
+      cx += (tx - cx) * 0.14;
+      cy += (ty - cy) * 0.14;
+      if (ref.current) {
+        ref.current.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('mousemove', onMove, { passive: true });
+    document.addEventListener('mouseleave', onLeave);
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseleave', onLeave);
+    };
+  }, []);
+
+  return <div ref={ref} className="cursor-aura" aria-hidden="true" />;
+}
+
+/**
+ * Ambient Floating Aurora Mesh Orbs
+ */
+export function AuroraBackground() {
+  return (
+    <div className="aurora-layer" aria-hidden="true">
+      <div className="aurora-orb orb-1" />
+      <div className="aurora-orb orb-2" />
+      <div className="aurora-orb orb-3" />
+    </div>
+  );
+}
+
+/**
+ * Reusable 3D Perspective Tilt Card with Specular Highlight Glare
+ */
+export function TiltCard({
+  children,
+  className = '',
+  style,
+  maxTilt = 6,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  maxTilt?: number;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  function handleMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rx = (0.5 - py) * (maxTilt * 2);
+    const ry = (px - 0.5) * (maxTilt * 2);
+    ref.current.style.transform = `perspective(950px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    ref.current.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+    ref.current.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+  }
+
+  function handleLeave() {
+    if (!ref.current) return;
+    ref.current.style.transform = 'perspective(950px) rotateX(0deg) rotateY(0deg)';
+  }
+
+  return (
+    <div
+      ref={ref}
+      className={`tilt-3d ${className}`}
+      style={style}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+    >
+      <div className="tilt-3d-glare" aria-hidden="true" />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Magnetic CTA Button Wrapper (subtly attracts toward pointer + click ripple)
+ */
+export function MagneticButton({
+  children,
+  className = 'btn primary',
+  onClick,
+  type = 'button',
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  onClick?: () => void;
+  type?: 'button' | 'submit';
+  style?: React.CSSProperties;
+}) {
+  const wrapRef = useRef<HTMLSpanElement | null>(null);
+
+  function handleMove(e: React.MouseEvent<HTMLSpanElement>) {
+    if (!wrapRef.current) return;
+    const rect = wrapRef.current.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.16;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.22;
+    wrapRef.current.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+  }
+
+  function handleLeave() {
+    if (wrapRef.current) {
+      wrapRef.current.style.transform = 'translate3d(0, 0, 0)';
+    }
+  }
+
+  function handleClick(e: React.MouseEvent<HTMLButtonElement>) {
+    const btn = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    const dot = document.createElement('span');
+    const size = Math.max(rect.width, rect.height) * 0.5;
+    dot.className = 'ripple-dot';
+    dot.style.width = `${size}px`;
+    dot.style.height = `${size}px`;
+    dot.style.left = `${e.clientX - rect.left - size / 2}px`;
+    dot.style.top = `${e.clientY - rect.top - size / 2}px`;
+    btn.appendChild(dot);
+    window.setTimeout(() => dot.remove(), 560);
+    onClick?.();
+  }
+
+  return (
+    <span
+      ref={wrapRef}
+      className="magnetic-wrap"
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+    >
+      <button type={type} className={className} style={style} onClick={handleClick}>
+        {children}
+      </button>
+    </span>
+  );
+}
+
+/**
+ * Infinite Smooth Scrolling Marquee Ticker
+ */
+export function MarqueeTicker({ items }: { items: string[] }) {
+  const doubled = [...items, ...items];
+  return (
+    <div className="marquee-strip" aria-label="Platform highlights">
+      <div className="marquee-track">
+        {doubled.map((text, idx) => (
+          <span key={`${text}-${idx}`} className="marquee-pill">
+            <i />
+            <span>{text}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Animated SVG Healthcare EKG Pulse Line
+ */
+export function EkgPulseLine({ height = 34 }: { height?: number }) {
+  return (
+    <div className="ekg-wrap" aria-hidden="true">
+      <svg viewBox="0 0 420 40" width="100%" height={height} preserveAspectRatio="none">
+        <path
+          className="ekg-path"
+          d="M0 22 L88 22 L102 22 L112 9 L122 33 L134 4 L146 36 L156 22 L240 22 L254 22 L264 11 L274 31 L286 6 L298 35 L308 22 L420 22"
+        />
+      </svg>
+    </div>
+  );
+}
+
+/**
  * Keyboard Shortcuts Modal (?)
  */
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {

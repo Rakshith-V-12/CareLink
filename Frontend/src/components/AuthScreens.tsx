@@ -1,7 +1,15 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { AuthUser, BackendRole, loginApi, registerApi, setStoredToken } from '../api/client';
 import { LANG_LABELS, LangCode, useI18n } from '../i18n';
-import { ConstellationCanvas, PasswordStrengthMeter, SegmentedControl } from './MotionPrimitives';
+import {
+  AuroraBackground,
+  ConstellationCanvas,
+  CursorAura,
+  EkgPulseLine,
+  PasswordStrengthMeter,
+  SegmentedControl,
+  TiltCard,
+} from './MotionPrimitives';
 import { ErrorAlert, Icon, Logo } from './UI';
 
 const HERO_PHRASES = [
@@ -42,7 +50,6 @@ export function LoginScreen({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [phraseIdx, setPhraseIdx] = useState(0);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -73,7 +80,9 @@ export function LoginScreen({
 
   return (
     <main className="auth-page">
+      <CursorAura />
       <section className="auth-art">
+        <AuroraBackground />
         <ConstellationCanvas />
         <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Logo light />
@@ -105,36 +114,31 @@ export function LoginScreen({
             Appointments, medicines and medical records — safely connected for everyone you care for.
           </p>
         </div>
-        <div
+        <TiltCard
           className="hero-tilt-card focal-glow-border"
+          maxTilt={7}
           style={{
             borderRadius: 20,
             padding: '18px 14px',
             background: 'rgba(255, 255, 255, 0.05)',
             backdropFilter: 'blur(10px)',
-            transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           }}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const px = (e.clientX - rect.left) / rect.width - 0.5;
-            const py = (e.clientY - rect.top) / rect.height - 0.5;
-            setTilt({ rx: Number((-py * 8).toFixed(2)), ry: Number((px * 8).toFixed(2)) });
-          }}
-          onMouseLeave={() => setTilt({ rx: 0, ry: 0 })}
-          aria-hidden="true"
         >
           <div className="network-art">
-            <span className="network-center">
+            <span className="network-center float-slow">
               <Icon name="heart" size={31} />
             </span>
-            <span className="node n1"><Icon name="users" /></span>
-            <span className="node n2"><Icon name="pill" /></span>
-            <span className="node n3"><Icon name="calendar" /></span>
+            <span className="node n1 float-slow-delayed"><Icon name="users" /></span>
+            <span className="node n2 float-slow"><Icon name="pill" /></span>
+            <span className="node n3 float-slow-delayed"><Icon name="calendar" /></span>
             <i className="line l1" />
             <i className="line l2" />
             <i className="line l3" />
           </div>
-        </div>
+          <div style={{ marginTop: 6 }}>
+            <EkgPulseLine height={24} />
+          </div>
+        </TiltCard>
         <p className="auth-foot" style={{ position: 'relative', zIndex: 2 }}>
           <Icon name="shield" size={16} /> Protected by role-based access and encryption
         </p>

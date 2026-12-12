@@ -1,10 +1,12 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useReducer, useState } from 'react';
 import QRCode from 'qrcode';
 import {
+  EkgPulseLine,
   fireConfetti,
   MoreMenu,
   OnboardingChecklist,
   ShimmerSkeleton,
+  TiltCard,
 } from './MotionPrimitives';
 import { OrderStatusStepper, PatientVitalsWidget } from './HealthAnalyticsWidgets';
 import {
@@ -65,6 +67,39 @@ export const PATIENT_NAV = [
   { label: 'My profile', icon: 'settings' },
 ];
 
+type CartMap = Record<number, { item: MedicineListing; quantity: number }>;
+
+interface CartState {
+  items: CartMap;
+  validationError: string | null;
+}
+
+type CartAction =
+  | { type: 'update'; med: MedicineListing; delta: number }
+  | { type: 'clear' };
+
+const INITIAL_CART_STATE: CartState = { items: {}, validationError: null };
+
+function cartReducer(state: CartState, action: CartAction): CartState {
+  if (action.type === 'clear') {
+    return INITIAL_CART_STATE;
+  }
+  const { med, delta } = action;
+  const existingEntries = Object.values(state.items);
+  if (existingEntries.length > 0 && existingEntries[0].item.pharmacy_id !== med.pharmacy_id && delta > 0) {
+    return {
+      items: state.items,
+      validationError: 'Each order must be placed with one pharmacy at a time. Clear your cart first to switch pharmacies.',
+    };
+  }
+  const current = state.items[med.inventory_id]?.quantity || 0;
+  const nextQty = Math.min(med.stock_quantity, Math.max(0, current + delta));
+  const copy = { ...state.items };
+  if (nextQty === 0) delete copy[med.inventory_id];
+  else copy[med.inventory_id] = { item: med, quantity: nextQty };
+  return { items: copy, validationError: null };
+}
+
 export function PatientDashboard({
   user,
   activeTab,
@@ -105,7 +140,8 @@ export function PatientDashboard({
   const [submitting, setSubmitting] = useState(false);
 
   // Cart for medicine orders (single pharmacy at a time)
-  const [cart, setCart] = useState<Record<number, { item: MedicineListing; quantity: number }>>({});
+  const [cartState, dispatchCart] = useReducer(cartReducer, INITIAL_CART_STATE);
+  const cart = cartState.items;
   const [orderPrescriptionId, setOrderPrescriptionId] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
@@ -306,19 +342,7 @@ export function PatientDashboard({
 
   function updateCart(med: MedicineListing, delta: number) {
     setError(null);
-    setCart((prev) => {
-      const existingEntries = Object.values(prev);
-      if (existingEntries.length > 0 && existingEntries[0].item.pharmacy_id !== med.pharmacy_id && delta > 0) {
-        setError(new Error('Each order must be placed with one pharmacy at a time. Clear your cart first to switch pharmacies.'));
-        return prev;
-      }
-      const current = prev[med.inventory_id]?.quantity || 0;
-      const nextQty = Math.min(med.stock_quantity, Math.max(0, current + delta));
-      const copy = { ...prev };
-      if (nextQty === 0) delete copy[med.inventory_id];
-      else copy[med.inventory_id] = { item: med, quantity: nextQty };
-      return copy;
-    });
+    dispatchCart({ type: 'update', med, delta });
   }
 
   async function handlePlaceOrder(e: FormEvent) {
@@ -336,7 +360,7 @@ export function PatientDashboard({
         notes: orderNotes || undefined,
         items: entries.map((e) => ({ inventory_id: e.item.inventory_id, quantity: e.quantity })),
       });
-      setCart({});
+      dispatchCart({ type: 'clear' });
       setOrderPrescriptionId('');
       setOrderNotes('');
       setNotice('Medicine order placed! Pharmacy stock has been updated.');
@@ -398,7 +422,7 @@ export function PatientDashboard({
 
   return (
     <>
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error ?? cartState.validationError} />
       {notice && <div className="alert success">{notice}</div>}
 
       {activeTab === 'Home' && (
@@ -884,12 +908,16 @@ export function PatientDashboard({
             </div>
           </section>
           <div className="patient-grid">
-            <section className="emergency-card">
-              <div>
-                <p>CARELINK EMERGENCY ID</p>
-                <h2>{user.full_name}</h2>
-                <span><b>{patientProfile?.blood_group || 'Not set'}</b> Blood group</span>
-              </div>
+            <TiltCard maxTilt={5} style={{ borderRadius: 16 }}>
+              <section className="emergency-card">
+                <div>
+                  <p>CARELINK EMERGENCY ID</p>
+                  <h2>{user.full_name}</h2>
+                  <span><b>{patientProfile?.blood_group || 'Not set'}</b> Blood group</span>
+                  <div style={{ marginTop: 8, maxWidth: 180 }}>
+                    <EkgPulseLine height={20} />
+                  </div>
+                </div>
               <div
                 style={{
                   background: '#ffffff',
@@ -922,7 +950,8 @@ export function PatientDashboard({
               <button onClick={() => window.print()}>
                 Print / Save Emergency Card <Icon name="chevron" />
               </button>
-            </section>
+              </section>
+            </TiltCard>
             <section className="card">
               <h3>Update known allergies (saved in MySQL)</h3>
               <label className="field">
@@ -1311,7 +1340,7 @@ export function PatientDashboard({
                   <p className="eyebrow">Checkout · {cartEntries[0].item.pharmacy_name}</p>
                   <h2>Confirm order (₹{cartTotal.toFixed(2)})</h2>
                 </div>
-                <button type="button" className="btn secondary small" onClick={() => setCart({})}>
+                <button type="button" className="btn secondary small" onClick={() => dispatchCart({ type: 'clear' })}>
                   Clear cart
                 </button>
               </div>
